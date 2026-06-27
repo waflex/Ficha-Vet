@@ -1,8 +1,10 @@
 import { Lateral } from '../components/Sidebar';
 import { useEffect, useState } from 'react';
 import { Spinner, Pagination } from 'flowbite-react';
-import { useMascotas } from '../context/MascotasContext'; // Importar el contexto de mascotas
+import { useMascotas } from '../context/MascotasContext';
 import { Link } from 'react-router-dom';
+import { MdPets } from 'react-icons/md';
+import { FiSearch } from 'react-icons/fi';
 
 const ListadoMascotasPage = () => {
   const { Mascotas, getMascotas } = useMascotas();
@@ -10,18 +12,16 @@ const ListadoMascotasPage = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [inputValue, setInputValue] = useState('');
   const [filteredMascotas, setFilteredMascotas] = useState([]);
-  const mascotasPorPagina = 9;
+  const mascotasPorPagina = 12;
 
   useEffect(() => {
-    getMascotas()
-      .then(() => setLoading(false))
-      .catch((error) => console.error('Error al obtener los datos:', error));
+    getMascotas().then(() => setLoading(false)).catch(() => setLoading(false));
   }, []);
 
   useEffect(() => {
-    if (Mascotas && Mascotas.controles) {
-      const filtered = Mascotas.controles.filter((mascota) =>
-        mascota.Nombre.toLowerCase().includes(inputValue.toLowerCase())
+    if (Mascotas?.mascotas) {
+      const filtered = Mascotas.mascotas.filter((m) =>
+        m.Nombre?.toLowerCase().includes(inputValue.toLowerCase())
       );
       setFilteredMascotas(filtered);
     }
@@ -29,89 +29,78 @@ const ListadoMascotasPage = () => {
 
   if (loading) {
     return (
-      <div className="flex h-full bg-gradient-to-br from-teal-200 to-teal-400 dark:bg-gradient-to-br dark:from-gray-800 dark:to-gray-900 items-center">
-        <div className="grid w-full justify-items-center scale-150">
-          <Spinner aria-label="Center-aligned spinner example" />
+      <div className="page-container">
+        <Lateral />
+        <div className="main-content flex items-center justify-center">
+          <Spinner size="xl" />
         </div>
       </div>
     );
   }
 
-  const indexOfLastMascota = currentPage * mascotasPorPagina;
-  const indexOfFirstMascota = indexOfLastMascota - mascotasPorPagina;
-  const mascotasActuales = filteredMascotas.slice(
-    indexOfFirstMascota,
-    indexOfLastMascota
-  );
+  const totalPages = Math.max(1, Math.ceil(filteredMascotas.length / mascotasPorPagina));
+  const startIdx = (currentPage - 1) * mascotasPorPagina;
+  const actuales = filteredMascotas.slice(startIdx, startIdx + mascotasPorPagina);
 
   return (
-    <div className="flex h-full bg-gradient-to-br from-teal-200 to-teal-400 dark:bg-gradient-to-br dark:from-gray-800 dark:to-gray-900 overflow-y-auto">
+    <div className="page-container">
       <Lateral />
-      <div className="flex items-center flex-grow flex-col justify-start p-4">
-        <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100">
-          Listado de Mascotas
-        </h1>
-        <div className="flex flex-col mt-8">
-          <div className="flex justify-center items-center mb-4">
+      <div className="main-content bg-grid">
+        <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+          <div className="mb-6 animate-fade-in">
+            <h1 className="page-title">Pacientes</h1>
+            <p className="page-subtitle">Listado completo de mascotas registradas</p>
+          </div>
+
+          <div className="relative w-full sm:w-64 mb-6 animate-slide-up">
+            <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
-              className="w-44 h-8 px-2 border border-gray-400 rounded focus:border-blue-500 focus:outline-none dark:bg-gray-800 dark:text-gray-100 dark:border-gray-600"
+              type="text"
               value={inputValue}
-              onChange={(e) => setInputValue(e.target.value)}
-              placeholder="Buscar mascota"
+              onChange={(e) => { setInputValue(e.target.value); setCurrentPage(1); }}
+              placeholder="Buscar por nombre..."
+              className="input-medical pl-9"
             />
           </div>
-          <div className="overflow-y-auto">
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-5 max-h-full overflow-y-auto shadow-inner">
-              {Mascotas &&
-                mascotasActuales.map((mascota) => (
+
+          {actuales.length > 0 ? (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 animate-fade-in">
+                {actuales.map((mascota) => (
                   <Link
                     to={`Mascota/${mascota._id}`}
                     key={mascota._id}
-                    className="relative min-w-48 card max-w-96 rounded-md opacity-75 p-2 hover:scale-105 duration-150 ml-6">
-                    <div className="block max-w-sm bg-white border border-gray-200 rounded-lg shadow-md hover:shadow-lg dark:bg-gray-800 dark:border-gray-700">
-                      <div className="p-6">
-                        <h5 className="mb-2 text-2xl font-bold text-gray-900 dark:text-white">
-                          {mascota.Nombre}
-                        </h5>
-                        <h6 className="mb-2 text-sm font-normal text-gray-700 dark:text-gray-400">
-                          Nombre Tutor: {mascota.Rut_Tutor?.Nombre}{' '}
-                        </h6>
-                        <h6 className="mb-2 text-sm font-normal text-gray-700 dark:text-gray-400">
-                          Raza: {mascota.Raza}
-                        </h6>
-                        <h6 className="mb-2 text-sm font-normal text-gray-700 dark:text-gray-400">
-                          Especie: {mascota.Especie}
-                        </h6>
-                        <p className="mt-2 text-sm font-thin text-gray-700 dark:text-gray-400">
-                          Ver Historial Medico
-                        </p>
-                      </div>
+                    className="card-medical p-4 text-center group hover:-translate-y-0.5">
+                    <div className="w-12 h-12 bg-medical-50 rounded-xl flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition-transform">
+                      <MdPets className="text-medical-600 text-xl" />
                     </div>
+                    <h3 className="font-semibold text-gray-900 text-sm truncate">{mascota.Nombre}</h3>
+                    <p className="text-xs text-gray-400 mt-0.5">{mascota.Especie || '—'}</p>
+                    <p className="text-xs text-gray-400 truncate">{mascota.Rut_Tutor?.Nombre || 'Sin tutor'}</p>
                   </Link>
                 ))}
+              </div>
+
+              {totalPages > 1 && (
+                <div className="mt-6 flex justify-center">
+                  <Pagination
+                    layout="pagination"
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    previousLabel="Anterior"
+                    nextLabel="Siguiente"
+                    onPageChange={(p) => { setCurrentPage(p); window.scrollTo(0, 0); }}
+                  />
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="card-medical p-12 text-center animate-fade-in">
+              <MdPets className="text-5xl text-gray-300 mx-auto mb-3" />
+              <p className="text-gray-500 font-medium">No hay pacientes registrados</p>
+              <p className="text-sm text-gray-400 mt-1">Las mascotas aparecerán aquí cuando sean registradas</p>
             </div>
-            {filteredMascotas.length > 0 ? (
-              <div className="flex justify-center mt-4">
-                <Pagination
-                  layout="pagination"
-                  currentPage={currentPage}
-                  totalPages={Math.ceil(
-                    filteredMascotas.length / mascotasPorPagina
-                  )}
-                  previousLabel="Anterior"
-                  nextLabel="Siguiente"
-                  onPageChange={(page) => {
-                    setCurrentPage(page);
-                    window.scrollTo(0, 0);
-                  }}
-                />
-              </div>
-            ) : (
-              <div className="flex justify-center items-center h-64">
-                No hay resultados
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </div>
     </div>

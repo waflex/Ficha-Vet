@@ -1,17 +1,13 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Flowbite } from 'flowbite-react';
 import { ProtectedRoute, ProtectedAdminRoute } from './routes';
-{
-  /*IMPORT CONTEXT*/
-}
+import { PrivacyNotice } from './components/PrivacyNotice';
+import { ToastProvider } from './components/Toast';
 import { AuthProvider } from './context/AuthContext';
 import { DatosMProvider } from './context/DatosMedicos';
 import { UsersProvider } from './context/UsersContext';
 import { ControlesProvider } from './context/ControlesContext';
 import { MascotasProvider } from './context/MascotasContext';
-{
-  /*IMPORT PAGES */
-}
 import LoginPage from './pages/LoginPage';
 import IngresoPage from './pages/IngresoPage';
 import ListadoControles from './pages/ListadoControles';
@@ -24,11 +20,13 @@ import DosisPage from './pages/DosisPage';
 import DietasPage from './pages/DietasPage';
 import Chat from './pages/ChatGPTPage';
 import MascotaDetallePage from './pages/MascotaDetallePage';
+import ConfiguracionPage from './pages/ConfiguracionPage';
 // import Prueba from './pages/Prueba';
 
 function App() {
   return (
     <Flowbite>
+      <ToastProvider>
       <AuthProvider>
         <DatosMProvider>
           <UsersProvider>
@@ -46,6 +44,7 @@ function App() {
                       <Route path="/Dosis" element={<DosisPage />}></Route>
                       <Route path="/Dietas" element={<DietasPage />}></Route>
                       <Route path="/Chat" element={<Chat />}></Route>
+                      <Route path="/Configuracion" element={<ConfiguracionPage />}></Route>
                       <Route element={<ProtectedAdminRoute />}>
                         <Route path="/Usuarios" element={<Usuarios />} />
                       </Route>
@@ -57,10 +56,10 @@ function App() {
                         path="/ListadoFichasMedicas"
                         element={<ListadoMascotasPage />}
                       />
+                      <Route
+                        path="/ListadoFichasMedicas/Mascota/:id"
+                        element={<MascotaDetallePage />} />
                     </Route>
-                    <Route
-                      path="/ListadoFichasMedicas/Mascota/:id"
-                      element={<MascotaDetallePage />}></Route>
                   </Routes>
                 </MascotasProvider>
               </BrowserRouter>
@@ -68,8 +67,10 @@ function App() {
           </UsersProvider>
         </DatosMProvider>
       </AuthProvider>
-    </Flowbite>
-  );
-}
+      </ToastProvider>
+        <PrivacyNotice />
+      </Flowbite>
+    );
+  }
 
 export default App;

@@ -2,9 +2,11 @@ import { useForm } from 'react-hook-form';
 import { Button, Modal, Datepicker } from 'flowbite-react';
 import { useState } from 'react';
 import { HiOutlineExclamationCircle } from 'react-icons/hi';
+import { useToast } from './Toast';
 import { crearControl } from '../api/controles';
 
 function AgendarControlButton(Datos) {
+  const { addToast } = useToast();
   const [openModal, setOpenModal] = useState(false);
   const { handleSubmit } = useForm();
   const [selectedDate, setSelectedDate] = useState(null);
@@ -23,17 +25,15 @@ function AgendarControlButton(Datos) {
     try {
       const res = await crearControl({ valores });
       if (res.data && res.data.message === 'Control ya creado') {
-        alert(
-          'Ya existe un control agendado, para volver a agendar debe cancelar el control existente.'
-        );
+        addToast('Ya existe un control agendado para esta ficha', 'error');
         setOpenModal(false);
         return;
       } else {
-        alert('Control creado', res.data);
+        addToast('Control agendado correctamente', 'success');
         setOpenModal(false);
       }
     } catch (error) {
-      console.error('Error al crear el control:', error);
+      addToast('Error al crear el control', 'error');
     }
   };
 

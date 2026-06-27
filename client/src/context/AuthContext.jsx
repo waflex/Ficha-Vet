@@ -4,7 +4,6 @@ import Cookies from 'js-cookie';
 
 export const AuthContext = createContext();
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
@@ -13,19 +12,46 @@ export const useAuth = () => {
   return context;
 };
 
-// eslint-disable-next-line react/prop-types
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [errors, setErrors] = useState([]);
+  const [fieldErrors, setFieldErrors] = useState({});
   const [IsAuthenticated, setIsAuthenticated] = useState(null);
   const [loading, setLoading] = useState(true);
+
+  const normalizeErrors = (data) => {
+    if (Array.isArray(data)) {
+      if (data.length > 0 && typeof data[0] === 'object' && data[0].field) {
+        const field = {};
+        const general = [];
+        data.forEach((err) => {
+          if (err.field) {
+            field[err.field] = err.message;
+          } else {
+            general.push(err.message || err);
+          }
+        });
+        setFieldErrors(field);
+        return general;
+      }
+      return data;
+    }
+    if (typeof data === 'object' && data.message) {
+      return [data.message];
+    }
+    return ['Error desconocido'];
+  };
 
   const regUser = async (user) => {
     try {
       const res = await registroUser(user);
-      setUser(res.data);
+      setErrors([]);
+      setFieldErrors({});
+      return res;
     } catch (error) {
-      setErrors(error.response.data);
+      const errs = normalizeErrors(error.response?.data);
+      setErrors(errs);
+      throw error;
     }
   };
   const logUser = async (user) => {
@@ -33,8 +59,11 @@ export const AuthProvider = ({ children }) => {
       const res = await loginRequest(user);
       setIsAuthenticated(true);
       setUser(res.data);
+      setErrors([]);
+      setFieldErrors({});
     } catch (error) {
-      setErrors(error.response.data);
+      const errs = normalizeErrors(error.response?.data);
+      setErrors(errs);
     }
   };
   const logout = () => {
@@ -43,13 +72,14 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
   };
   useEffect(() => {
-    if (errors.length > 0) {
+    if (errors.length > 0 || Object.keys(fieldErrors).length > 0) {
       const timer = setTimeout(() => {
         setErrors([]);
+        setFieldErrors({});
       }, 5000);
       return () => clearTimeout(timer);
     }
-  }, [errors]);
+  }, [errors, fieldErrors]);
 
   useEffect(() => {
     const CheckLogin = async () => {
@@ -60,7 +90,7 @@ export const AuthProvider = ({ children }) => {
         return;
       }
       try {
-        const res = await verifyTokenRequest(cookies.token);
+        const res = await verifyTokenRequest();
         if (!res.data) return setIsAuthenticated(false);
         setIsAuthenticated(true);
         setUser(res.data);
@@ -83,6 +113,7 @@ export const AuthProvider = ({ children }) => {
         user,
         loading,
         errors,
+        fieldErrors,
       }}>
       {children}
     </AuthContext.Provider>

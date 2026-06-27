@@ -1,0 +1,35 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    container_name: fichavet-api
+    ports:
+      - '3000:3000'
+    env_file: .env
+    volumes:
+      - .:/app
+      - /app/node_modules
+    networks:
+      - fichavet
+
+  client:
+    build:
+      context: ./client
+      dockerfile: ../Dockerfile.client
+    container_name: fichavet-client
+    ports:
+      - '5173:5173'
+    environment:
+      - VITE_API_URL=http://api:3000/api
+    volumes:
+      - ./client:/app
+      - /app/node_modules
+    depends_on:
+      - api
+    networks:
+      - fichavet
+
+networks:
+  fichavet:
+    driver: bridge

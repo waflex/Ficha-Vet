@@ -2,9 +2,8 @@ import mongoose from 'mongoose';
 
 const fichaSchema = new mongoose.Schema(
   {
-    Fecha: {
-      type: Date,
-      default: Date.now,
+    Motivo: {
+      type: String,
     },
     Sintomas: {
       type: String,
@@ -12,19 +11,21 @@ const fichaSchema = new mongoose.Schema(
     },
     Estado: {
       type: String,
+      enum: ['En Espera', 'Ingresado', 'Finalizado', 'Cancelado'],
+      default: 'En Espera',
     },
     ID_Mascota: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Mascota', // referencia a la colección Mascota
+      ref: 'Mascota',
       required: true,
     },
     ID_Tutor:{
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Tutor', // referencia a la colección Tutor
+      ref: 'Tutor',
     },
     ID_Usuario:{
-      type:String
-    }
+      type: String,
+    },
   },
   { timestamps: true }
 );

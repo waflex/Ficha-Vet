@@ -1,4 +1,6 @@
 # See http://help.github.com/ignore-files/ for more about ignoring files.
+.opencode
+.agents
 
 # Compiled output
 /dist
@@ -10,6 +12,7 @@
 /node_modules
 npm-debug.log
 yarn-error.log
+
 
 # IDEs and editors
 .idea/
@@ -42,3 +45,4 @@ testem.log
 Thumbs.db
 .vscode/settings.json
 client/.env
+.env

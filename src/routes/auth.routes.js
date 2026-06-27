@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { authRequired } from '../middlewares/validateToken.js';
+import { adminRequired } from '../middlewares/roleAuth.js';
 import {
   login,
   register,
@@ -15,6 +16,7 @@ const router = Router();
 router.post(
   '/register',
   authRequired,
+  adminRequired,
   validateSchema(registerSchema),
   register
 );

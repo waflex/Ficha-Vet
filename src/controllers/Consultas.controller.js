@@ -2,9 +2,9 @@ import Ficha from '../models/Ficha.model.js';
 import FichaEg from '../models/FichaEg.model.js';
 import Tutor from '../models/tutor.model.js';
 import Mascota from '../models/mascotas.model.js';
-import control from '../models/control.model.js';
+import Control from '../models/control.model.js';
 import mongoose from 'mongoose';
-/*FICHAS */
+
 export const crearFicha = async (req, res) => {
   try {
     let idtutor, idmascota, newRut;
@@ -29,24 +29,15 @@ export const crearFicha = async (req, res) => {
     }
 
     if (!existenciaTutor) {
-      //verficar checkbox
-      const newTutor = await CrearTutor(
-        rut,
-        nombreTutor,
-        correo,
-        celular,
-        direccion
-      );
+      const newTutor = await CrearTutor(rut, nombreTutor, correo, celular, direccion);
       idtutor = newTutor._id;
     } else {
-      Tutor.findOne({ rutTutor: rut }).then((tutor) => {
-        idtutor = tutor._id;
-      });
+      const tutor = await Tutor.findOne({ rutTutor: rut });
+      idtutor = tutor._id;
     }
     if (!existenciaMascota) {
-      console.log(newRut ? newRut : rutChip);
       const newPet = await CrearMascota(
-        newRut ? newRut : rutChip,
+        newRut || rutChip,
         nombreMascota,
         especie,
         raza,
@@ -55,17 +46,11 @@ export const crearFicha = async (req, res) => {
       );
       idmascota = newPet._id;
     } else {
-      Mascota.findOne({ Rut_Ficha_Masc: rutChip }).then((mascota) => {
-        idmascota = mascota._id;
-      });
+      const mascota = await Mascota.findOne({ Rut_Ficha_Masc: rutChip });
+      idmascota = mascota._id;
     }
 
-    const newFicha = await subirFicha(
-      comentarios,
-      'En Espera',
-      idmascota,
-      idtutor
-    );
+    await subirFicha(comentarios, 'En Espera', idmascota, idtutor);
     res.status(201).json(['Ficha creada']);
   } catch (error) {
     console.log(error);
@@ -154,8 +139,8 @@ export const actualizarFichaEst = async (req, res) => {
 export const actualizarControlEst = async (req, res) => {
   const { Estado, id } = req.body;
   try {
-    const control = await control.findByIdAndUpdate({ _id: id }, { Estado });
-    if (!control)
+    const controlActualizado = await Control.findByIdAndUpdate({ _id: id }, { Estado });
+    if (!controlActualizado)
       return res
         .status(401)
         .json([
@@ -165,7 +150,7 @@ export const actualizarControlEst = async (req, res) => {
     return res.json(['Control Actualizado']);
   } catch (error) {
     return res.status(500).json({ message: error.message });
-  } //
+  }
 };
 
 export const borrarFicha = async (req, res) => {
@@ -217,7 +202,7 @@ export const FichaCancelar = async (req, res) => {
 export const crearControl = async (req, res) => {
   try {
     const { Fecha, _id, Estado } = req.body.valores;
-    const isCreated = await control
+    const isCreated = await Control
       .findOne({ ID_Ficha: _id })
       .sort({ createdAt: -1 });
     if (isCreated && isCreated.Estado === 'Pendiente')
@@ -226,7 +211,7 @@ export const crearControl = async (req, res) => {
       .populate('ID_Mascota')
       .populate('ID_Tutor');
     const ID_Mascota = ficha.ID_Mascota._id;
-    const newControl = control({ ID_Ficha: _id, ID_Mascota, Fecha, Estado });
+    const newControl = Control({ ID_Ficha: _id, ID_Mascota, Fecha, Estado });
     await newControl.save();
     res.status(201).json(['Control Agendado']);
   } catch (error) {
@@ -242,7 +227,7 @@ export const agendarControl = async (req, res) => {
 
   console.log(Rut_Tutor);
   try {
-    await control.findByIdAndUpdate({ _id }, { Estado: 'Agendado' });
+    await Control.findByIdAndUpdate({ _id }, { Estado: 'Agendado' });
     await subirFicha('Control', 'En Espera', idMascota, idTutor, userid);
     return res.status(200).json({ message: 'Control Agendado' });
   } catch (error) {
@@ -253,7 +238,7 @@ export const agendarControl = async (req, res) => {
 export const getControl = async (req, res) => {
   try {
     const fechaActual = new Date();
-    const controles = await control
+    const controles = await Control
       .find({
         Fecha: { $gte: fechaActual }, // Filtramos para obtener solo los controles con fecha igual o posterior a la actual
       })
@@ -274,7 +259,7 @@ export const getControl = async (req, res) => {
 export const getControlid = async (req, res) => {
   try {
     const { id } = req.params;
-    const controles = await control.findById({ id }).populate({
+    const controles = await Control.findById({ id }).populate({
       path: 'ID_Mascota',
       populate: {
         path: 'Rut_Tutor',
@@ -306,7 +291,7 @@ export const cancelarVariosControles = async (req, res) => {
           console.log(`ID de control no válido: ${controlId}`);
           continue; // Salta a la próxima iteración si el ID no es válido
         }
-        const ControlChk = await control.findById({ _id: controlId });
+        const ControlChk = await Control.findById({ _id: controlId });
         console.log('controlCHK', ControlChk);
         if (ControlChk.Estado === 'Agendado') {
           console.log(`Control no se puede cancelar, esta Agendado`);
@@ -316,11 +301,10 @@ export const cancelarVariosControles = async (req, res) => {
           console.log(`Control no encontrado con ID: ${controlId}`);
           continue; // Salta a la próxima iteración si el control no se encuentra
         }
-        const Control = await control.findByIdAndUpdate(controlId, {
+        const controlActualizado = await Control.findByIdAndUpdate(controlId, {
           Estado: 'Cancelado',
         });
-        // Verifica si el control existe en la base de datos
-        console.log(`Control cancelado con ID: ${Control}`);
+        console.log(`Control cancelado con ID: ${controlActualizado}`);
       }
     }
 

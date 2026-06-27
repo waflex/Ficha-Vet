@@ -1,151 +1,194 @@
-import { useEffect, useState } from 'react';
-import { useMascotas } from '../context/MascotasContext'; // Importar el contexto de mascotas
-import { Link, useParams } from 'react-router-dom';
-import { Button, Spinner } from 'flowbite-react';
 import { Lateral } from '../components/Sidebar';
-import { obtenerFichas } from '../api/Mascotas';
-import { HiOutlineInformationCircle } from 'react-icons/hi2';
+import { useEffect, useState } from 'react';
+import { Spinner, Tabs } from 'flowbite-react';
+import { useParams } from 'react-router-dom';
+import { useMascotas } from '../context/MascotasContext';
+import { MdPets, MdMedicalServices, MdOutlineDescription, MdOutlineHistory } from 'react-icons/md';
+import { FaPaw } from 'react-icons/fa';
+import { FiUser } from 'react-icons/fi';
 
-function MascotaDetallePage() {
-  const queryParameters = useParams();
-  const { Mascotas, getMascotas } = useMascotas();
-  const [Historial, setHistorial] = useState([]);
-  const [loading, setLoading] = useState(false);
+const MascotaDetallePage = () => {
+  const { Mascotas, getMascotas, getMascotaById } = useMascotas();
+  const [loading, setLoading] = useState(true);
+  const [mascota, setMascota] = useState(null);
+  const { id } = useParams();
 
-  const handleImpresion = () => {
-    window.print();
-  };
-  const fetchData = async () => {
-    try {
-      setLoading(true); // Establece el estado de carga a verdadero antes de la llamada a la API
-      const res = await obtenerFichas(queryParameters?.id);
-      setHistorial(res.data?.fichas);
-      setLoading(false); // Establece el estado de carga a falso después de obtener los datos
-    } catch (error) {
-      console.log(error);
-      setLoading(false); // Asegúrate de manejar el estado de carga incluso si hay un error
-    }
-  };
   useEffect(() => {
-    getMascotas(); // Llama a la función getMascotas del contexto de mascotas
-    fetchData(); // Llama a la función fetchData al montar el componente o cuando queryParameters cambie
-  }, [queryParameters]);
+    if (Mascotas?.mascotas) {
+      const encontrada = Mascotas.mascotas.find((m) => m._id === id);
+      if (encontrada) {
+        setMascota(encontrada);
+        setLoading(false);
+      } else {
+        getMascotaById(id).then((res) => {
+          setMascota(res);
+          setLoading(false);
+        }).catch(() => setLoading(false));
+      }
+    } else {
+      getMascotas().then(() => {
+        setTimeout(() => {
+          const encontrada = Mascotas?.mascotas?.find((m) => m._id === id);
+          if (encontrada) setMascota(encontrada);
+          setLoading(false);
+        }, 200);
+      });
+    }
+  }, [id, Mascotas]);
 
   if (loading) {
     return (
-      <div className="flex flex-wrap gap-2">
-        <div className="text-center">
-          Cargando...
-          <Spinner aria-label="Extra large spinner example" size="xl" />
+      <div className="page-container">
+        <Lateral />
+        <div className="main-content flex items-center justify-center">
+          <Spinner size="xl" />
         </div>
       </div>
     );
   }
-  return (
-    <div className="flex h-full bg-gradient-to-br from-teal-200 to-teal-400 dark:bg-gradient-to-br dark:from-gray-800 dark:to-gray-900 overflow-y-auto">
-      <Lateral />
-      <div className="flex items-center flex-grow flex-col justify-start p-4 w-full">
-        <div className="grid ">
-          <div className="container mx-auto p-4 bg-teal-200 border border-gray-300 rounded-lg shadow-lg">
-            <h2 className="text-2xl font-bold text-gray-800 mb-4">
-              Datos de la Mascota
-            </h2>
-            {Mascotas && Mascotas.controles ? (
-              Mascotas.controles
-                .filter((mascota) => mascota._id === queryParameters?.id)
-                .map((mascota) => (
-                  <div
-                    key={mascota.id}
-                    className="grid grid-cols-1 sm:grid-cols-2 gap-4 uppercase text-gray-800">
-                    <div className="flex items-center">
-                      <span className="font-bold mr-2">Nombre:</span>
-                      <span>{mascota.Nombre}</span>
-                    </div>
-                    <div className="flex items-center">
-                      <span className="font-bold mr-2">Rut o Chip:</span>
-                      <span>{mascota.Rut_Ficha_Masc}</span>
-                    </div>
-                    <div className="flex items-center">
-                      <span className="font-bold mr-2">Nombre Tutor:</span>
-                      <span>{mascota.Rut_Tutor?.Nombre}</span>
-                    </div>
-                    <div className="flex items-center">
-                      <span className="font-bold mr-2">Antecedentes:</span>
-                      <span>
-                        {mascota.Antencedentes
-                          ? mascota.Antencedentes
-                          : 'Sin antecedentes'}
-                      </span>
-                    </div>
-                    <div className="flex items-center">
-                      <span className="font-bold mr-2">Especie:</span>
-                      <span>{mascota.Especie}</span>
-                    </div>
-                    <div className="flex items-center">
-                      <span className="font-bold mr-2">Raza:</span>
-                      <span>{mascota.Raza}</span>
-                    </div>
-                  </div>
-                ))
-            ) : (
-              <div className="flex flex-col items-center justify-center">
-                <p className="text-gray-600">Cargando...</p>
-                <Spinner aria-label="Cargando" size="xl" />
-              </div>
-            )}
-          </div>
 
-          <div className="container">
-            <h2 className="text-2xl font-bold text-gray-800 dark:text-gray-100 mb-4">
-              Historial Clínico
-            </h2>
-            <div className="grid grid-cols-1 gap-4 uppercase my-5">
-              {Historial.length > 0 ? (
-                Historial.map((ficha) => (
-                  <Link
-                    to={''}
-                    key={ficha._id}
-                    className="bg-white dark:text-slate-200 dark:bg-gray-800 p-4 rounded shadow-md hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-300">
-                    <div className="grid-row">
-                      Fecha: {formatearFecha(ficha.createdAt)}
-                    </div>
-                    <div className="grid-row">
-                      Motivo: {ficha.ID_Ficha?.Sintomas}
-                    </div>
-                    <div className="grid-row">
-                      Diagnóstico: {ficha.Diagnostico}
-                    </div>
-                    <div className="grid-row">
-                      Veterinario Tratante: {ficha.ID_Usuario?.Nombre}
-                    </div>
-                  </Link>
-                ))
-              ) : (
-                <div className="flex flex-col items-center justify-center space-y-4">
-                  <HiOutlineInformationCircle className="scale-300" />
-                  <p className="text-lg text-gray-600 dark:text-gray-400">
-                    No hay registros :c
-                  </p>
-                </div>
-              )}
-            </div>
+  if (!mascota) {
+    return (
+      <div className="page-container">
+        <Lateral />
+        <div className="main-content flex items-center justify-center">
+          <div className="card-medical p-12 text-center animate-fade-in">
+            <MdPets className="text-5xl text-gray-300 mx-auto mb-3" />
+            <p className="text-gray-500 font-medium">Paciente no encontrado</p>
           </div>
         </div>
-        <div className="flex">
-          <Button
-            className="bg-cyan-500 text-gray-900 dark:bg-gray-800 dark:text-gray-200 print:hidden"
-            onClick={handleImpresion}>
-            Imprimir
-          </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="page-container">
+      <Lateral />
+      <div className="main-content bg-grid overflow-y-auto">
+        <div className="p-6 lg:p-8 max-w-5xl mx-auto">
+          <div className="mb-6 animate-fade-in">
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 bg-medical-50 rounded-xl flex items-center justify-center">
+                <MdPets className="text-medical-600 text-lg" />
+              </div>
+              <div>
+                <h1 className="page-title mb-0">{mascota.Nombre}</h1>
+                <p className="text-sm text-gray-400">
+                  {mascota.Especie || 'Especie no especificada'}
+                  {mascota.Raza ? ` — ${mascota.Raza}` : ''}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <Tabs.Group style="underline" className="mb-6 animate-slide-up">
+            <Tabs.Item title="Información General" icon={FaPaw}>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="card-medical p-5">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 font-display mb-3">Paciente</h3>
+                  <div className="space-y-2 text-sm text-gray-600">
+                    <div className="flex justify-between py-1 border-b border-gray-50">
+                      <span className="text-gray-400">Nombre</span>
+                      <span className="font-medium text-gray-800">{mascota.Nombre}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-gray-50">
+                      <span className="text-gray-400">Especie</span>
+                      <span>{mascota.Especie || '—'}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-gray-50">
+                      <span className="text-gray-400">Raza</span>
+                      <span>{mascota.Raza || '—'}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-gray-50">
+                      <span className="text-gray-400">Sexo</span>
+                      <span>{mascota.Sexo || '—'}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-gray-50">
+                      <span className="text-gray-400">Color</span>
+                      <span>{mascota.Color || '—'}</span>
+                    </div>
+                    <div className="flex justify-between py-1">
+                      <span className="text-gray-400">Castrado</span>
+                      <span>{mascota.Castrado ? 'Sí' : 'No'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="card-medical p-5">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 font-display mb-3 flex items-center gap-2">
+                    <FiUser className="text-medical-500" />
+                    Tutor
+                  </h3>
+                  <div className="space-y-2 text-sm text-gray-600">
+                    <div className="flex justify-between py-1 border-b border-gray-50">
+                      <span className="text-gray-400">Nombre</span>
+                      <span className="font-medium text-gray-800">{mascota.Rut_Tutor?.Nombre || '—'}</span>
+                    </div>
+                    <div className="flex justify-between py-1 border-b border-gray-50">
+                      <span className="text-gray-400">Contacto</span>
+                      <span>{mascota.Rut_Tutor?.Celular || '—'}</span>
+                    </div>
+                    <div className="flex justify-between py-1">
+                      <span className="text-gray-400">Dirección</span>
+                      <span className="truncate max-w-[200px]">{mascota.Rut_Tutor?.Direccion || '—'}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="card-medical p-5 md:col-span-2">
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 font-display mb-3">Información Adicional</h3>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-gray-600">
+                    <div>
+                      <span className="text-gray-400">Fecha de Nacimiento</span>
+                      <p className="font-medium text-gray-800">{formatearFecha(mascota.FechaNacimiento)}</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-400">Alergias</span>
+                      <p className="font-medium text-gray-800">{mascota.Alergias || 'No registradas'}</p>
+                    </div>
+                    <div>
+                      <span className="text-gray-400">Última Visita</span>
+                      <p className="font-medium text-gray-800">{mascota.UltimaVisita ? formatearFecha(mascota.UltimaVisita) : '—'}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Tabs.Item>
+
+            <Tabs.Item title="Fichas Médicas" icon={MdOutlineDescription}>
+              <div className="card-medical p-6 text-center">
+                <MdOutlineDescription className="text-4xl text-gray-300 mx-auto mb-2" />
+                <p className="text-gray-500">Historial de fichas médicas</p>
+                <p className="text-xs text-gray-400 mt-1">Aquí se mostrarán las fichas asociadas</p>
+              </div>
+            </Tabs.Item>
+
+            <Tabs.Item title="Historial" icon={MdOutlineHistory}>
+              <div className="card-medical p-6 text-center">
+                <MdOutlineHistory className="text-4xl text-gray-300 mx-auto mb-2" />
+                <p className="text-gray-500">Historial clínico</p>
+                <p className="text-xs text-gray-400 mt-1">Consultas, vacunas, y más</p>
+              </div>
+            </Tabs.Item>
+
+            <Tabs.Item title="Tratamientos" icon={MdMedicalServices}>
+              <div className="card-medical p-6 text-center">
+                <MdMedicalServices className="text-4xl text-gray-300 mx-auto mb-2" />
+                <p className="text-gray-500">Tratamientos activos</p>
+                <p className="text-xs text-gray-400 mt-1">Medicamentos, dosis y recetas</p>
+              </div>
+            </Tabs.Item>
+          </Tabs.Group>
         </div>
       </div>
     </div>
   );
-}
+};
 
 export default MascotaDetallePage;
 
-function formatearFecha(fecha) {
-  const date = new Date(fecha);
-  return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
+function formatearFecha(dateString) {
+  if (!dateString) return '—';
+  const d = new Date(dateString);
+  return `${d.getDate().toString().padStart(2, '0')}-${(d.getMonth() + 1).toString().padStart(2, '0')}-${d.getFullYear()}`;
 }

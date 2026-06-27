@@ -18,10 +18,11 @@ const controlSchema = new mongoose.Schema(
     },
     Estado: {
       type: String,
-      default: 'Agendado',
+      enum: ['Pendiente', 'Agendado', 'Cancelado', 'Realizado'],
+      default: 'Pendiente',
     },
   },
   { timestamps: true }
 );
 
-export default mongoose.model('control', controlSchema);
+export default mongoose.model('Control', controlSchema);

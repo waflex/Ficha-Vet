@@ -1,20 +1,21 @@
 import { useState } from 'react';
-import { Button, Label, Modal, TextInput } from 'flowbite-react';
+import { Button, Modal } from 'flowbite-react';
 import { HiUserCircle } from 'react-icons/hi';
 import { actualizarUsuario, restablecerContrasena } from '../api/Usuarios';
+import { useToast } from './Toast';
 import { useAuth } from '../context/AuthContext';
+import { FiEdit3, FiSave, FiLock, FiX } from 'react-icons/fi';
 
 const ModificarUsuario = (Data) => {
   const { user } = useAuth();
+  const { addToast } = useToast();
   const [openModal, setOpenModal] = useState(false);
-  const initialFormData = {
+  const [formData, setFormData] = useState({
     Nombre: Data.Nombre,
     rutUsuario: Data.rutUsuario,
-    tipoUsuario: Data.tipoUsuario, // Asumiendo que Data.Tipo contiene el tipo de usuario en el formato correcto
-  };
+    tipoUsuario: Data.tipoUsuario,
+  });
 
-  // Establecer el estado formData con el estado inicial
-  const [formData, setFormData] = useState(initialFormData);
   const handleChange = (e) => {
     let { name, value } = e.target;
     setFormData({ ...formData, [name]: value });
@@ -22,99 +23,71 @@ const ModificarUsuario = (Data) => {
 
   const handleModificar = async () => {
     try {
-      // Construir el objeto con los campos modificados
       const modifiedData = {};
       for (const key in formData) {
-        if (Data[key] !== formData[key]) {
-          modifiedData[key] = formData[key];
-        }
+        if (Data[key] !== formData[key]) modifiedData[key] = formData[key];
       }
-      // Enviar los campos modificados al backend utilizando la función importada
       const response = await actualizarUsuario(Data.id, modifiedData);
-      if (response.status === 200) {
-        alert('Cambios Guardados');
-        // window.location.reload();
-      }
-      // Verificar la respuesta y manejarla según sea necesario
-
-      // Cerrar el modal después de la actualización exitosa
-      setFormData({});
-      // setOpenModal(false);
-    } catch (error) {
-      console.error(error);
-      // Manejar errores de actualización aquí
-    }
-  };
-  const handleRestablecer = async () => {
-    try {
-      // Enviar la solicitud de restablecimiento de contraseña al backend utilizando la función importada
-      const response = await restablecerContrasena(Data.id, Data);
-      // Verificar la respuesta y manejarla según sea necesario
-      if (response.status === 200) {
-        alert('Contraseña Restablecida');
-      }
-      // Cerrar el modal después de la actualización exitosa
+      if (response.status === 200) addToast('Cambios guardados', 'success');
       setOpenModal(false);
     } catch (error) {
-      console.error(error);
-      // Manejar errores de restablecimiento aquí
+      addToast('Error al guardar cambios', 'error');
     }
   };
+
+  const handleRestablecer = async () => {
+    try {
+      const response = await restablecerContrasena(Data.id, Data);
+      if (response.status === 200) addToast('Contraseña restablecida', 'success');
+      setOpenModal(false);
+    } catch (error) {
+      addToast('Error al restablecer contraseña', 'error');
+    }
+  };
+
   return (
     <>
-      <Button.Group outline>
-        <Button color="gray" onClick={() => setOpenModal(true)}>
-          <HiUserCircle />
-          Modificar
-        </Button>
-      </Button.Group>
-      <Modal
-        show={openModal}
-        size="md"
-        popup
-        position={'center'}
-        onClose={() => setOpenModal(false)}>
-        <Modal.Header className="flex text-center text-lg font-bold text-gray-900 dark:text-white">
-          Modificar Usuario
+      <button onClick={() => setOpenModal(true)} className="btn-secondary text-xs flex items-center gap-1">
+        <FiEdit3 /> Modificar
+      </button>
+      <Modal show={openModal} size="md" popup position="center" onClose={() => setOpenModal(false)}>
+        <Modal.Header className="border-b border-gray-100 px-6 py-4">
+          <span className="text-base font-semibold text-gray-900 dark:text-gray-100 font-display">Modificar Usuario</span>
         </Modal.Header>
         <Modal.Body>
-          <div className="space-y-6">
+          <div className="space-y-5">
             <div>
-              <Label htmlFor="Nombre" value="Nombre Usuario" />
-              <TextInput
+              <label className="label-medical">Nombre Usuario</label>
+              <input
+                type="text"
                 id="Nombre"
                 name="Nombre"
-                value={formData.Nombre} // Verificar que 'formData.Nombre' refleje el estado actual
+                value={formData.Nombre}
                 onChange={handleChange}
+                className="input-medical"
                 required
               />
             </div>
             <div>
-              <Label
-                htmlFor="rut"
-                value="Rut (para modificar, contacte a soporte)"
-              />
-              <TextInput
+              <label className="label-medical">RUT</label>
+              <input
+                type="text"
                 id="rut"
                 name="rutUsuario"
-                value={formData.rutUsuario} // Verificar que 'formData.rutUsuario' refleje el estado actual
-                disabled={true}
-                required
+                value={formData.rutUsuario}
+                disabled
+                className="input-medical bg-gray-50 text-gray-400"
               />
+              <p className="text-xs text-gray-400 mt-1">Para modificar el RUT, contacte a soporte</p>
             </div>
-            <div className="max-w-sm mx-auto">
-              <label
-                htmlFor="Cargo"
-                className="block mb-2 text-sm font-medium text-gray-900 dark:text-white">
-                Tipo de Usuario
-              </label>
+            <div>
+              <label className="label-medical">Tipo de Usuario</label>
               <select
-                id="Cargo"
                 name="tipoUsuario"
                 onChange={handleChange}
                 defaultValue={tipoUsuario(formData.tipoUsuario)}
                 disabled={formData.rutUsuario === user.rutUsuario}
-                className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5 dark:bg-gray-700 dark:border-gray-600 dark:placeholder-gray-400 dark:text-white dark:focus:ring-blue-500 dark:focus:border-blue-500">
+                className="input-medical">
                 <option value="1">Administrador</option>
                 <option value="2">Docente</option>
                 <option value="3">Alumno</option>
@@ -122,24 +95,18 @@ const ModificarUsuario = (Data) => {
             </div>
           </div>
         </Modal.Body>
-        <Modal.Footer>
-          <Button.Group className="inline-flex h-auto flex-auto justify-center items-center">
-            <Button color="green" className="h-full" onClick={handleModificar}>
-              Guardar Cambios
-            </Button>
-            <Button
-              color="failure"
-              className="h-full"
-              onClick={handleRestablecer}>
-              Restablecer Contraseña
-            </Button>
-            <Button
-              color="failure"
-              className="h-full"
-              onClick={() => setOpenModal(false)}>
-              Cancelar
-            </Button>
-          </Button.Group>
+        <Modal.Footer className="border-t border-gray-100 px-6 py-4">
+          <div className="flex gap-2 w-full">
+            <button onClick={handleModificar} className="btn-primary text-xs flex items-center gap-1">
+              <FiSave /> Guardar
+            </button>
+            <button onClick={handleRestablecer} className="btn-secondary text-xs flex items-center gap-1">
+              <FiLock /> Restablecer Contraseña
+            </button>
+            <button onClick={() => setOpenModal(false)} className="btn-secondary text-xs flex items-center gap-1 ml-auto">
+              <FiX /> Cancelar
+            </button>
+          </div>
         </Modal.Footer>
       </Modal>
     </>
@@ -150,13 +117,9 @@ export default ModificarUsuario;
 
 function tipoUsuario(tipoUsuario) {
   switch (tipoUsuario) {
-    case 'Administrador':
-      return 1;
-    case 'Docente':
-      return 2;
-    case 'Alumno':
-      return 3;
-    default:
-      return 1;
+    case 'Administrador': return 1;
+    case 'Docente': return 2;
+    case 'Alumno': return 3;
+    default: return 1;
   }
 }

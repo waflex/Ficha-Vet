@@ -11,7 +11,8 @@ export const register = async (req, res) => {
     const usuarioExistente = await Usuario.findOne({ rutUsuario });
     if (usuarioExistente) return res.status(400).json(['Usuario ya existe']);
 
-    const passwordHash = await bcrypt.hash(rutUsuario, 10);
+    const contrasenaTemp = rutUsuario.replace(/\./g, '').split('-')[0];
+    const passwordHash = await bcrypt.hash(contrasenaTemp, 10);
     const fechaInicio = new Date('1900-01-01T00:00:00.000Z');
     const newUser = new Usuario({
       rutUsuario,
@@ -21,10 +22,10 @@ export const register = async (req, res) => {
       ultimaConexion: fechaInicio,
     });
     const userSaved = await newUser.save();
-    res.json({
+    res.status(201).json({
       nombreUsuario: userSaved.Nombre,
-      Contrasena: userSaved.Contrasena,
       tipoUsuario: userSaved.tipoUsuario,
+      contrasenaTemporal: contrasenaTemp,
       ultimaConexion: userSaved.ultimaConexion,
     });
   } catch (error) {
@@ -65,10 +66,10 @@ export const logout = (req, res) => {
 };
 
 export const profile = async (req, res) => {
-  const { id } = req.user.id;
-  const userFound = await Usuario.findOne({ id });
+  const { id } = req.user;
+  const userFound = await Usuario.findById(id);
   if (!userFound)
-    return res.send(400).json({ message: 'Usuario no Encontrado' });
+    return res.status(400).json({ message: 'Usuario no Encontrado' });
   return res.json({
     rutUsuario: userFound.rutUsuario,
     nombre: userFound.Nombre,

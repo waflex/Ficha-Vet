@@ -17,11 +17,17 @@ const tutorSchema = new mongoose.Schema(
       required: true,
     },
     Celular: {
-      type: Number,
-      default: Date.Now,
+      type: String,
     },
     Direccion: {
       type: String,
+    },
+    FechaNacimiento: {
+      type: Date,
+    },
+    Genero: {
+      type: String,
+      enum: ['Masculino', 'Femenino', 'Otro'],
     },
   },
   { timestamps: true }
