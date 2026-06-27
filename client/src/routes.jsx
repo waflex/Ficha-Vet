@@ -1,6 +1,7 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import { Spinner } from 'flowbite-react';
+import { ROLES } from './utils/roles';
 
 export function ProtectedRoute() {
   const { loading, IsAuthenticated } = useAuth();
@@ -27,7 +28,7 @@ export function ProtectedAdminRoute() {
         </div>
       </div>
     );
-  if (!loading && !IsAuthenticated && user.TipoUsuario !== 1)
+  if (!loading && (!IsAuthenticated || !user || user.TipoUsuario !== ROLES.ADMIN))
     return <Navigate to="/Home" replace />;
 
   return <Outlet />;

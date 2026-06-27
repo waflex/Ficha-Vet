@@ -54,7 +54,6 @@ export const UpdateUsuario = async (req, res) => {
 export const cambiarContrasena = async (req, res) => {
   const { id } = req.params;
   const { rutUsuario } = req.body;
-  console.log(req.body, req.params); // Puedes ver los campos modificados aquí (si los hay
   try {
     const usuario = await Usuario.findById({ _id: id });
     if (!usuario) {
@@ -62,9 +61,8 @@ export const cambiarContrasena = async (req, res) => {
     }
     const passwordHash = await bcrypt.hash(rutUsuario, 10);
 
-    usuario.contrasena = passwordHash;
-    console.log(usuario.contrasena);
-    // await usuario.save();
+    usuario.Contrasena = passwordHash;
+    await usuario.save();
     return res.json({ message: 'Contraseña actualizada' });
   } catch (error) {
     console.error(error);

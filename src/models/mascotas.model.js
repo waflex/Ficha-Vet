@@ -13,10 +13,32 @@ const mascotaSchema = new mongoose.Schema(
     },
     Especie: {
       type: String,
-      default: Date.now,
+      required: true,
     },
     Raza: {
       type: String,
+    },
+    Sexo: {
+      type: String,
+      enum: ['Macho', 'Hembra', 'Desconocido'],
+      default: 'Desconocido',
+    },
+    Color: {
+      type: String,
+    },
+    FechaNacimiento: {
+      type: Date,
+    },
+    PesoRegistro: {
+      type: Number,
+    },
+    Castrado: {
+      type: Boolean,
+      default: false,
+    },
+    Alergias: {
+      type: String,
+      default: 'Sin alergias conocidas',
     },
     Antecedentes: {
       type: String,
@@ -24,7 +46,7 @@ const mascotaSchema = new mongoose.Schema(
     },
     Rut_Tutor: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Tutor', // referencia a la colección Tutor
+      ref: 'Tutor',
     },
   },
   { timestamps: true }

@@ -1,4 +1,5 @@
 import { Sidebar, Spinner } from 'flowbite-react';
+import { ThemeToggle } from './ThemeToggle';
 import {
   HiHome,
   HiClipboard,
@@ -8,125 +9,168 @@ import {
   HiKey,
   HiCalculator,
   HiMenu,
+  HiX,
+  HiCog,
 } from 'react-icons/hi';
 import { BsCalendarCheckFill } from 'react-icons/bs';
-import { MdOutlinePets } from 'react-icons/md';
+import { MdOutlinePets, MdPets } from 'react-icons/md';
 import { TbPremiumRights } from 'react-icons/tb';
 import { useAuth } from '../context/AuthContext';
-import { DarkThemeToggle } from 'flowbite-react';
-import RegistroUser from './RegistroUser';
-import { useEffect, useState } from 'react'; // Importa useState
+import { useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { ROLES, hasPermission } from '../utils/roles';
 
 export const Lateral = () => {
   const { user, loading, logout } = useAuth();
-  const [userLoaded, setUserLoaded] = useState(false); // Nuevo estado para indicar si los datos del usuario están cargados
+  const [userLoaded, setUserLoaded] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const location = useLocation();
 
   useEffect(() => {
     if (!loading && user) {
-      setUserLoaded(true); // Marca que los datos del usuario están cargados
+      setUserLoaded(true);
     }
-  }, [loading, user]); // Ejecutar solo cuando loading o user cambien
+  }, [loading, user]);
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [location]);
+
+  const isActive = (path) => {
+    if (path === '/Home') return location.pathname === '/Home';
+    return location.pathname.startsWith(path);
+  };
 
   if (loading || !userLoaded) {
-    // Cambiado !user por !userLoaded
     return (
-      <div className="flex h-full bg-gradient-to-br from-teal-200 to-teal-400 dark:bg-gradient-to-br dark:from-gray-800 dark:to-gray-900 items-center overflow-hidden">
-        <div className="grid w-full justify-items-center scale-150">
-          <Spinner aria-label="Center-aligned spinner example" />
-        </div>
+      <div className="flex h-full items-center justify-center bg-white">
+        <Spinner size="xl" />
       </div>
     );
   }
 
-  // Renderizar la barra lateral cuando los datos del usuario estén listos
+  const NavContent = () => (
+    <>
+      <div className="px-4 pt-5 pb-3">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 bg-medical-600 rounded-lg flex items-center justify-center text-white">
+            <MdPets className="text-lg" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 font-display">Ficha-Vet</p>
+            <p className="text-xs text-gray-400 dark:text-gray-500">Gestión Veterinaria</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-3 py-2">
+        <p className="text-2xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider px-3 mb-1">
+          Módulos
+        </p>
+        <Sidebar.ItemGroup>
+          <Sidebar.Item href="/Home" icon={HiHome} active={isActive('/Home')}>
+            Inicio
+          </Sidebar.Item>
+          <Sidebar.Item href="/SalaDeEspera" icon={HiHeart} active={isActive('/SalaDeEspera')}>
+            Sala de Espera
+          </Sidebar.Item>
+          <Sidebar.Item href="/IngresoPage" icon={HiClipboard} active={isActive('/IngresoPage')}>
+            Nueva Consulta
+          </Sidebar.Item>
+          <Sidebar.Item href="/ListadoFichasMedicas" icon={MdOutlinePets} active={isActive('/ListadoFichasMedicas')}>
+            Pacientes
+          </Sidebar.Item>
+          <Sidebar.Item href="/ListadoControles" icon={BsCalendarCheckFill} active={isActive('/ListadoControles')}>
+            Controles
+          </Sidebar.Item>
+        </Sidebar.ItemGroup>
+      </div>
+
+      <div className="px-3 py-2">
+        <p className="text-2xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider px-3 mb-1">
+          Herramientas
+        </p>
+        <Sidebar.ItemGroup>
+          <Sidebar.Collapse
+            icon={HiCalculator}
+            label="Clínicas"
+            open={isActive('/Dosis') || isActive('/Dietas') || isActive('/Chat')}>
+            <Sidebar.Item href="/Dosis" active={isActive('/Dosis')}>Calcular Dosis</Sidebar.Item>
+            <Sidebar.Item href="/Dietas" active={isActive('/Dietas')}>Plan de Dietas</Sidebar.Item>
+            <Sidebar.Item href="/Chat" icon={TbPremiumRights} active={isActive('/Chat')}>Asistente IA</Sidebar.Item>
+          </Sidebar.Collapse>
+        </Sidebar.ItemGroup>
+      </div>
+
+      <div className="mt-auto border-t border-gray-100 px-3 py-3">
+        <p className="text-2xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wider px-3 mb-1">
+          Sistema
+        </p>
+        <Sidebar.ItemGroup>
+          <div className="px-3 py-2 flex items-center gap-2 text-sm text-gray-600">
+            <div className="w-7 h-7 bg-medical-100 rounded-full flex items-center justify-center">
+              <HiUser className="text-medical-600 text-sm" />
+            </div>
+            <span className="truncate">{obtenerNombreApellido(user?.Nombre)}</span>
+          </div>
+          {hasPermission(user, [ROLES.ADMIN]) && (
+            <Sidebar.Item href="/Usuarios" icon={HiUserGroup} active={isActive('/Usuarios')}>
+              Usuarios
+            </Sidebar.Item>
+          )}
+          <Sidebar.Item href="/Configuracion" icon={HiCog} active={isActive('/Configuracion')}>
+            Configuración
+          </Sidebar.Item>
+          <Sidebar.Item href="/" onClick={() => logout()} icon={HiKey}>
+            Cerrar Sesión
+          </Sidebar.Item>
+          <div className="px-3 pt-2 flex items-center justify-between">
+            <span className="text-xs text-gray-400 dark:text-gray-500">Modo oscuro</span>
+            <ThemeToggle />
+          </div>
+        </Sidebar.ItemGroup>
+      </div>
+    </>
+  );
 
   return (
     <>
       <button
-        className="cel fixed top-5 left-5 z-20 scale-200 dark:text-gray-200 print:hidden"
-        onClick={onClick}>
-        <HiMenu />
+        className="lg:hidden fixed top-4 left-4 z-50 p-2 bg-white rounded-lg shadow-md border border-gray-200 text-gray-600 hover:text-medical-600 transition-colors"
+        onClick={() => setMobileOpen(!mobileOpen)}>
+        {mobileOpen ? <HiX className="text-xl" /> : <HiMenu className="text-xl" />}
       </button>
-      <Sidebar
-        aria-label="Sidebar"
-        className="SideBar nav w-72 min-w-72 print:hidden">
-        <Sidebar.Items className="items-start max-w-52 mt-8">
-          <Sidebar.ItemGroup>
-            <Sidebar.Item href="/Home" icon={HiHome}>
-              Inicio
-            </Sidebar.Item>
-            <Sidebar.Item href="/SalaDeEspera" icon={HiHeart} labelColor="dark">
-              SalaDeEspera
-            </Sidebar.Item>
-            <Sidebar.Item href="/IngresoPage" icon={HiClipboard}>
-              Nueva Consulta
-            </Sidebar.Item>
-            <Sidebar.Item href="/ListadoFichasMedicas" icon={MdOutlinePets}>
-              Ver Macotas
-            </Sidebar.Item>
-            <Sidebar.Item href="/ListadoControles" icon={BsCalendarCheckFill}>
-              Controles
-            </Sidebar.Item>
-            <Sidebar.Collapse
-              icon={HiCalculator}
-              label="Herramientas"
-              className="inline-flex">
-              <Sidebar.Item href="/Dosis">Calcular dosis</Sidebar.Item>
-              <Sidebar.Item href="/Dietas">Dietas</Sidebar.Item>
-              <Sidebar.Item href="/#" icon={TbPremiumRights}>
-                Chat IA
-              </Sidebar.Item>
-            </Sidebar.Collapse>
-          </Sidebar.ItemGroup>
-        </Sidebar.Items>
-        <Sidebar.Items className="absolute bottom-5 left-5">
-          <Sidebar.ItemGroup>
-            <Sidebar.Item href="#" icon={HiUser}>
-              {obtenerNombreApellido(user.Nombre)}
-            </Sidebar.Item>
-            {user && parseInt(user.TipoUsuario) === 1 ? (
-              <>
-                <RegistroUser />
-                <Sidebar.Item href="/Usuarios" icon={HiUserGroup}>
-                  Ver usuarios
-                </Sidebar.Item>
-              </>
-            ) : (
-              <></>
-            )}
-            <Sidebar.Item href="/" onClick={() => logout()} icon={HiKey}>
-              Cerrar Sesion
-            </Sidebar.Item>
-            <Sidebar.Item>
-              <DarkThemeToggle className="flex w-full border border-gray-900 dark:border-gray-400 justify-start dark:justify-end" />
-            </Sidebar.Item>
-          </Sidebar.ItemGroup>
-        </Sidebar.Items>
+
+      {mobileOpen && (
+        <div
+          className="lg:hidden fixed inset-0 bg-black/30 z-30"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
+      <Sidebar className={`
+        fixed lg:static inset-y-0 left-0 z-40
+        w-64 !bg-white border-r border-gray-200
+        transform transition-transform duration-200 ease-in-out
+        ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+        flex flex-col overflow-y-auto scrollbar-thin
+      `}>
+        <NavContent />
       </Sidebar>
     </>
   );
 };
 
 function obtenerNombreApellido(nombreCompleto) {
-  // Dividir el nombre completo en partes separadas por espacios
-  if (!nombreCompleto) {
-    window.location.reload();
-    return 'Cargando Datos';
-  }
+  if (!nombreCompleto) return 'Usuario';
   const partes = nombreCompleto.split(' ');
-
-  // Si hay menos de 2 partes, no hay suficientes datos para determinar nombre y apellido
-  if (partes.length < 2) {
-    return partes[0];
-  }
-  if (partes.length > 2) {
-    return partes[0] + ' ' + partes[partes.length - 1];
-  }
+  if (partes.length < 2) return partes[0];
+  return partes[0] + ' ' + partes[partes.length - 1];
 }
 
-function onClick() {
+function toggleSidebar() {
   const sideBar = document.querySelector('.SideBar');
-  sideBar.classList.toggle('show');
-  const cel = document.querySelector('.cel');
-  cel.classList.toggle('show');
+  if (sideBar) {
+    sideBar.classList.toggle('show');
+  }
 }

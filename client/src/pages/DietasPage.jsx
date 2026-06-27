@@ -1,158 +1,207 @@
 import { useState } from 'react';
 import { Lateral } from '../components/Sidebar';
+import { MdPets, MdRestaurant, MdInfoOutline } from 'react-icons/md';
+
+function calcularBMR(especie, peso, edad, castrado) {
+  // Fórmulas basadas en la nutrición veterinaria
+  // BMR (Requerimiento Energético Basal) = 70 * (peso^0.75)
+  const bmr = 70 * Math.pow(peso, 0.75);
+  let factor = 1;
+
+  if (especie === 'perro') {
+    if (edad === 'cachorro') factor = 3.0;
+    else if (edad === 'adulto') factor = castrado ? 1.6 : 1.8;
+    else if (edad === 'senior') factor = 1.4;
+  } else if (especie === 'gato') {
+    if (edad === 'cachorro') factor = 2.5;
+    else if (edad === 'adulto') factor = castrado ? 1.2 : 1.4;
+    else if (edad === 'senior') factor = 1.1;
+  }
+
+  return Math.round(bmr * factor);
+}
+
+function calcularRaciones(especie, peso, kcalDiarias) {
+  if (especie === 'perro') {
+    const raciones = [
+      { nombre: 'Royal Canin Medium Adult', kcalPorGramo: 3.5 },
+      { nombre: 'Hill\'s Science Diet Adult', kcalPorGramo: 3.6 },
+      { nombre: 'ProPlan Adult', kcalPorGramo: 3.4 },
+      { nombre: 'Eukanuba Adult', kcalPorGramo: 3.7 },
+    ];
+    return raciones.map((r) => ({
+      ...r,
+      gramos: Math.round(kcalDiarias / r.kcalPorGramo),
+    }));
+  } else {
+    const raciones = [
+      { nombre: 'Royal Canin Kitten/Adult', kcalPorGramo: 4.0 },
+      { nombre: 'Hill\'s Science Diet Cat', kcalPorGramo: 3.8 },
+      { nombre: 'ProPlan Cat', kcalPorGramo: 3.9 },
+    ];
+    return raciones.map((r) => ({
+      ...r,
+      gramos: Math.round(kcalDiarias / r.kcalPorGramo),
+    }));
+  }
+}
+
+function sugerirAlimentoHumedo(especie, peso, kcalDiarias) {
+  const proporcion = 0.3; // 30% de la dieta puede ser húmedo
+  const kcalHumedo = kcalDiarias * proporcion;
+  if (especie === 'perro') {
+    return {
+      nombre: 'Hill\'s Science Diet Adult Wet',
+      kcalPorLata: 370,
+      latas: (kcalHumedo / 370).toFixed(1),
+    };
+  }
+  return {
+    nombre: 'Royal Canin Instinctive Wet',
+    kcalPorSobre: 85,
+    latas: (kcalHumedo / 85).toFixed(1),
+  };
+}
 
 function DietasPage() {
+  const [especie, setEspecie] = useState('');
   const [peso, setPeso] = useState('');
   const [edad, setEdad] = useState('');
-  const [nivelActividad, setNivelActividad] = useState('');
-  const [necesidadesEspeciales, setNecesidadesEspeciales] = useState([]);
+  const [castrado, setCastrado] = useState(false);
   const [dietaGenerada, setDietaGenerada] = useState(null);
 
   const generarDieta = () => {
-    // Lógica para generar la dieta personalizada basada en los parámetros proporcionados
-    // Esta es solo una implementación de ejemplo, la lógica real puede variar
-
-    // Calcular la cantidad de alimento requerida
-    const cantidadAlimento = peso * 0.02 * (parseInt(nivelActividad) + 1); // Ejemplo de fórmula, puede variar
-
-    // Seleccionar tipos de alimentos y porciones según las necesidades especiales
-    const tiposAlimentos = [];
-    if (necesidadesEspeciales.includes('dieta_baja_calorias')) {
-      tiposAlimentos.push('Alimento bajo en calorías');
-    }
-    if (necesidadesEspeciales.includes('alergias')) {
-      tiposAlimentos.push('Alimento hipoalergénico');
-    }
-    // Agregar más tipos de alimentos según sea necesario
-
-    // Componer la dieta personalizada
-    const dietaPersonalizada = {
-      cantidadAlimento,
-      tiposAlimentos,
-    };
-
-    setDietaGenerada(dietaPersonalizada);
+    if (!especie || !peso || !edad) return;
+    const kcal = calcularBMR(especie, Number(peso), edad, castrado);
+    const raciones = calcularRaciones(especie, Number(peso), kcal);
+    const humedo = sugerirAlimentoHumedo(especie, Number(peso), kcal);
+    setDietaGenerada({ kcal, raciones, humedo, especie, peso: Number(peso) });
   };
+
   return (
-    <div
-      className="flex w-full h-full items-center bg-gray-100"
-      id="main-content">
-      {/* Menú */}
+    <div className="page-container">
       <Lateral />
-      <div className="flex flex-grow flex-col justify-start p-4 w-full h-full items-center dark:bg-cyan-800">
-        <h1
-          className="dark:text-gray-300 font-robot text-3xl font-bold my-10"
-          id="tit-form-ing">
-          Calcular Dosis
-        </h1>
-        <div className="max-w-md mx-auto p-6 overflow-y-auto bg-white rounded-md shadow-md">
-          <h2 className="text-xl font-bold mb-4">Generador de Dietas</h2>
-          <div className="mb-4">
-            <label className="block mb-2" htmlFor="peso">
-              Peso del animal (kg):
-            </label>
-            <input
-              type="number"
-              id="peso"
-              className="w-full border border-gray-300 rounded-md py-2 px-3 focus:outline-none focus:border-blue-500"
-              value={peso}
-              onChange={(e) => setPeso(e.target.value)}
-            />
+      <div className="main-content bg-grid overflow-y-auto">
+        <div className="p-6 lg:p-8 max-w-5xl mx-auto">
+          <div className="mb-6 animate-fade-in">
+            <h1 className="page-title">Plan Nutricional</h1>
+            <p className="page-subtitle">Requerimientos energéticos y raciones recomendadas</p>
           </div>
-          <div className="mb-4">
-            <label className="block mb-2" htmlFor="edad">
-              Edad del animal (años):
-            </label>
-            <input
-              type="number"
-              id="edad"
-              className="w-full border border-gray-300 rounded-md py-2 px-3 focus:outline-none focus:border-blue-500"
-              value={edad}
-              onChange={(e) => setEdad(e.target.value)}
-            />
-          </div>
-          <div className="mb-4">
-            <label className="block mb-2" htmlFor="nivelActividad">
-              Nivel de actividad:
-            </label>
-            <select
-              id="nivelActividad"
-              className="w-full border border-gray-300 rounded-md py-2 px-3 focus:outline-none focus:border-blue-500"
-              value={nivelActividad}
-              onChange={(e) => setNivelActividad(e.target.value)}>
-              <option value="">Selecciona el nivel de actividad</option>
-              <option value="0">Bajo</option>
-              <option value="1">Moderado</option>
-              <option value="2">Alto</option>
-            </select>
-          </div>
-          <div className="mb-4">
-            <label className="block mb-2">Necesidades especiales:</label>
-            <div>
-              <label className="inline-flex items-center mr-4">
-                <input
-                  type="checkbox"
-                  value="dieta_baja_calorias"
-                  className="form-checkbox border-gray-300 rounded-md focus:outline-none focus:border-blue-500"
-                  checked={necesidadesEspeciales.includes(
-                    'dieta_baja_calorias'
-                  )}
-                  onChange={(e) =>
-                    setNecesidadesEspeciales(
-                      e.target.checked
-                        ? [...necesidadesEspeciales, e.target.value]
-                        : necesidadesEspeciales.filter(
-                            (item) => item !== e.target.value
-                          )
-                    )
-                  }
-                />
-                <span className="ml-2">Dieta baja en calorías</span>
-              </label>
-              <label className="inline-flex items-center">
-                <input
-                  type="checkbox"
-                  value="alergias"
-                  className="form-checkbox border-gray-300 rounded-md focus:outline-none focus:border-blue-500"
-                  checked={necesidadesEspeciales.includes('alergias')}
-                  onChange={(e) =>
-                    setNecesidadesEspeciales(
-                      e.target.checked
-                        ? [...necesidadesEspeciales, e.target.value]
-                        : necesidadesEspeciales.filter(
-                            (item) => item !== e.target.value
-                          )
-                    )
-                  }
-                />
-                <span className="ml-2">Alergias</span>
-              </label>
+
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 animate-slide-up">
+            <div className="lg:col-span-2 card-medical p-5">
+              <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100 font-display mb-4 flex items-center gap-2">
+                <MdRestaurant className="text-medical-500" />
+                Parámetros del Paciente
+              </h2>
+              <div className="space-y-4">
+                <div>
+                  <label className="label-medical">Especie</label>
+                  <select value={especie} onChange={(e) => { setEspecie(e.target.value); setDietaGenerada(null); }} className="input-medical">
+                    <option value="">Seleccionar...</option>
+                    <option value="perro">Perro</option>
+                    <option value="gato">Gato</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="label-medical">Peso (kg)</label>
+                  <input type="number" value={peso} onChange={(e) => setPeso(e.target.value)} className="input-medical" placeholder="Ej: 15" step="0.1" />
+                </div>
+                <div>
+                  <label className="label-medical">Etapa de vida</label>
+                  <select value={edad} onChange={(e) => { setEdad(e.target.value); setDietaGenerada(null); }} className="input-medical">
+                    <option value="">Seleccionar...</option>
+                    <option value="cachorro">Cachorro / Gatito</option>
+                    <option value="adulto">Adulto</option>
+                    <option value="senior">Senior</option>
+                  </select>
+                </div>
+                <label className="flex items-center gap-2 text-sm text-gray-600 cursor-pointer">
+                  <input type="checkbox" checked={castrado} onChange={(e) => setCastrado(e.target.checked)} className="rounded border-gray-300 text-medical-600 focus:ring-medical-500" />
+                  Esterilizado / Castrado
+                </label>
+                <button onClick={generarDieta} className="btn-primary w-full flex items-center justify-center gap-2">
+                  <MdRestaurant /> Calcular Dieta
+                </button>
+              </div>
+
+              {dietaGenerada && (
+                <div className="mt-5 p-4 bg-medical-50 rounded-xl border border-medical-100 animate-fade-in">
+                  <div className="flex items-center gap-2 mb-2">
+                    <MdPets className="text-medical-600" />
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 font-display">Resumen</h3>
+                  </div>
+                  <div className="space-y-1 text-sm">
+                    <p><span className="text-gray-400">Paciente:</span> <span className="font-medium text-gray-800">{dietaGenerada.especie === 'perro' ? 'Perro' : 'Gato'} — {dietaGenerada.peso} kg</span></p>
+                    <p><span className="text-gray-400">Requerimiento Energético:</span> <span className="font-semibold text-medical-700">{dietaGenerada.kcal} kcal/día</span></p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="lg:col-span-3 space-y-4">
+              {dietaGenerada && (
+                <>
+                  <div className="card-medical p-5 animate-fade-in">
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 font-display mb-3">Raciones de Alimento Seco</h3>
+                    <div className="space-y-2">
+                      {dietaGenerada.raciones.map((r, i) => (
+                        <div key={i} className="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg">
+                          <div>
+                            <p className="text-sm font-medium text-gray-800">{r.nombre}</p>
+                            <p className="text-xs text-gray-400">{r.kcalPorGramo} kcal/g</p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-sm font-semibold text-medical-700">{r.gramos} g/día</p>
+                            <p className="text-xs text-gray-400">~{Math.round(r.gramos / (dietaGenerada.especie === 'perro' ? 200 : 50))} tazas/día</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="card-medical p-5 animate-fade-in">
+                    <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 font-display mb-3">Alimento Húmedo (Opcional)</h3>
+                    <div className="flex items-center justify-between p-2.5 bg-gray-50 rounded-lg">
+                      <div>
+                        <p className="text-sm font-medium text-gray-800">{dietaGenerada.humedo.nombre}</p>
+                        <p className="text-xs text-gray-400">Complemento del 30% de la dieta</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-sm font-semibold text-medical-700">{dietaGenerada.humedo.latas} latas/día</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="card-medical p-5 animate-fade-in">
+                    <div className="flex items-center gap-2 mb-2">
+                      <MdInfoOutline className="text-medical-500" />
+                      <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100 font-display">Notas</h3>
+                    </div>
+                    <ul className="space-y-1 text-xs text-gray-500 list-disc list-inside">
+                      <li>Ajustar las porciones según la condición corporal del animal (1-9 escala)</li>
+                      <li>Dividir la ración diaria en 2 comidas (mañana y noche)</li>
+                      <li>Asegurar siempre agua fresca y limpia disponible</li>
+                      <li>Estas son recomendaciones generales. Consultar con un veterinario para planes individualizados.</li>
+                      {dietaGenerada.especie === 'gato' && (
+                        <li>Los gatos son carnívoros obligados — asegurar suficiente proteína animal</li>
+                      )}
+                    </ul>
+                  </div>
+                </>
+              )}
+
+              {!dietaGenerada && (
+                <div className="card-medical p-10 text-center animate-fade-in h-full flex items-center justify-center">
+                  <div>
+                    <MdRestaurant className="text-5xl text-gray-200 mx-auto mb-3" />
+                    <p className="text-gray-500 font-medium">Complete los parámetros</p>
+                    <p className="text-xs text-gray-400 mt-1">Ingrese especie, peso y etapa de vida para obtener un plan nutricional</p>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-          <button
-            className="bg-blue-500 text-white py-2 px-4 rounded-md hover:bg-blue-600 focus:outline-none focus:bg-blue-600"
-            onClick={generarDieta}>
-            Generar Dieta
-          </button>
-          {dietaGenerada && (
-            <div className="mt-4">
-              <h3 className="text-lg font-semibold mb-2">
-                Dieta Personalizada:
-              </h3>
-              <p>
-                <strong>Cantidad de alimento recomendada:</strong>{' '}
-                {dietaGenerada.cantidadAlimento} gramos por día
-              </p>
-              <p>
-                <strong>Tipos de alimentos recomendados:</strong>
-              </p>
-              <ul>
-                {dietaGenerada.tiposAlimentos.map((tipo, index) => (
-                  <li key={index}>{tipo}</li>
-                ))}
-              </ul>
-            </div>
-          )}
         </div>
       </div>
     </div>

@@ -4,12 +4,12 @@ const fichaEgSchema = new mongoose.Schema(
   {
     ID_Mascota: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Mascota', // referencia a la colección Mascota
+      ref: 'Mascota',
       required: true,
     },
     ID_Ficha: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Ficha', // referencia a la colección Mascota
+      ref: 'Ficha',
       required: true,
     },
     Peso: {
@@ -24,14 +24,39 @@ const fichaEgSchema = new mongoose.Schema(
       type: String,
       required: true,
     },
+    Temperatura: {
+      type: String,
+    },
+    FrecuenciaCardiaca: {
+      type: String,
+    },
+    FrecuenciaRespiratoria: {
+      type: String,
+    },
+    CondicionCorporal: {
+      type: String,
+      enum: ['Bajo peso', 'Ideal', 'Sobrepeso', 'Obeso'],
+    },
+    TipoExamen: {
+      type: String,
+    },
     ID_Usuario: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Usuario', // referencia a la colección Mascota
+      ref: 'Usuario',
       required: true,
     },
     Diagnostico: {
       type: String,
       required: true,
+    },
+    PruebasDiagnosticas: {
+      type: String,
+    },
+    Tratamiento: {
+      type: String,
+    },
+    Observaciones: {
+      type: String,
     },
   },
   { timestamps: true }

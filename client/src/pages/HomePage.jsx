@@ -1,73 +1,154 @@
-import { Lateral } from '../components/Sidebar'; // Importar el componente de la barra lateral
-import { useAuth } from '../context/AuthContext'; // Importar el contexto de autenticación
-import { Footer } from 'flowbite-react';
+import { Lateral } from '../components/Sidebar';
+import { useAuth } from '../context/AuthContext';
+import { getRoleName } from '../utils/roles';
+import {
+  MdPets,
+  MdOutlineMedicalServices,
+  MdCalendarToday,
+} from 'react-icons/md';
+import { HiClipboardList, HiHeart } from 'react-icons/hi';
+import { useNavigate } from 'react-router-dom';
+
+const quickActions = [
+  {
+    label: 'Nueva Consulta',
+    icon: HiClipboardList,
+    path: '/IngresoPage',
+    color: 'bg-medical-500',
+  },
+  {
+    label: 'Sala de Espera',
+    icon: HiHeart,
+    path: '/SalaDeEspera',
+    color: 'bg-amber-500',
+  },
+  {
+    label: 'Pacientes',
+    icon: MdPets,
+    path: '/ListadoFichasMedicas',
+    color: 'bg-emerald-500',
+  },
+  {
+    label: 'Controles',
+    icon: MdCalendarToday,
+    path: '/ListadoControles',
+    color: 'bg-cyan-500',
+  },
+];
 
 const HomePage = () => {
-  const { user } = useAuth(); // Obtener el usuario del contexto de autenticación
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
   return (
-    <div className="flex h-screen bg-gradient-to-br from-teal-200 to-teal-400 dark:bg-gradient-to-br dark:from-gray-800 dark:to-gray-900 overflow-y-auto">
-      {/* Renderizar la barra lateral */}
+    <div className="page-container">
       <Lateral />
-      <div className="flex flex-col flex-grow p-10 mt-10">
-        {/* Contenido de la página */}
-        <h1 className="text-3xl font-bold mb-4 text-teal-800 dark:text-teal-200">
-          ¡Bienvenido, {user && user.Nombre}!
-        </h1>
-        {/* Saludo de bienvenida utilizando el nombre del usuario */}
-        <p className="text-lg text-gray-800 dark:text-gray-300">
-          ¡Gracias por visitar nuestra aplicación! Esta es la página de inicio
-          donde puedes comenzar a explorar las diferentes funcionalidades
-          disponibles.
-        </p>
-        {/* Sección de funciones principales */}
-        <div className="mt-8">
-          <h2 className="text-2xl font-semibold mb-4 text-teal-800 dark:text-teal-200">
-            Funcionalidades principales
-          </h2>
-          <ul className="list-disc list-inside text-gray-800 dark:text-gray-300">
-            <li>Consulta tu lista de fichas médicas.</li>
-            <li>Programa nuevas consultas.</li>
-            <li>Accede a herramientas como el calculador de dosis y dietas.</li>
-            <li>
-              Interactúa con el chat de IA para recibir recomendaciones.
-              (Version de Pago)
-            </li>
-          </ul>
-        </div>
-        {/* Footer */}
-        <div className="flex-grow min-h-20" />
-        <Footer container>
-          <div className="w-full text-center">
-            <div className="w-full justify-between sm:flex sm:items-center sm:justify-between">
-              <Footer.Brand
-                href="#"
-                src="/img/logo.png"
-                alt="Logo"
-                name="Ficha Medical App"
-              />
-              <Footer.LinkGroup className="text-left md:text-auto ">
-                <div className="m-2">
-                  <Footer.Title title="Desarrollado por:" />
-                  <Footer.LinkGroup col>
-                    <Footer.Link href="#">Jonathan Rojas</Footer.Link>
-                    <Footer.Link href="#">Daniela Rodriguez</Footer.Link>
-                  </Footer.LinkGroup>
-                </div>
-                <div className="m-2">
-                  <Footer.Title title="Para: " />
-                  <Footer.LinkGroup col>
-                    <Footer.Link href="#">
-                      Instituto Profesional Valle Central
-                    </Footer.Link>
-                  </Footer.LinkGroup>
-                </div>
-              </Footer.LinkGroup>
+      <div className="main-content bg-grid">
+        <div className="p-6 lg:p-8 max-w-7xl mx-auto">
+          <div className="mb-8 animate-fade-in">
+            <div className="flex items-center gap-3 mb-1">
+              <div className="w-8 h-8 bg-medical-100 rounded-lg flex items-center justify-center">
+                <MdOutlineMedicalServices className="text-medical-600 text-lg" />
+              </div>
+              <div>
+                <h1 className="page-title dark:text-gray-200">
+                  Bienvenido, {user?.Nombre?.split(' ')[0]}
+                </h1>
+                <p className="page-subtitle">
+                  Panel de control del sistema de gestión veterinaria
+                </p>
+              </div>
             </div>
-            <Footer.Divider />
-            <Footer.Copyright href="#" by="Waflex" year={2024} />
           </div>
-        </Footer>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 animate-slide-up">
+            {quickActions.map((action) => (
+              <button
+                key={action.path}
+                onClick={() => navigate(action.path)}
+                className="card-medical p-5 flex items-center gap-4 cursor-pointer group text-left">
+                <div
+                  className={`${action.color} w-12 h-12 rounded-xl flex items-center justify-center text-white group-hover:scale-110 transition-transform duration-200`}>
+                  <action.icon className="text-xl" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-gray-900">
+                    {action.label}
+                  </p>
+                  <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">
+                    Acceso rápido
+                  </p>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          <div className="card-medical p-6 animate-slide-up mb-6">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100 font-display mb-4">
+              Acerca del Sistema
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Sistema integral para la gestión de registros médicos
+                  veterinarios. Administra pacientes, consultas, controles y más
+                  desde un solo lugar.
+                </p>
+                <ul className="space-y-2">
+                  {[
+                    'Registro de pacientes y tutores',
+                    'Historial clínico completo',
+                    'Control de citas y seguimiento',
+                    'Herramientas clínicas auxiliares',
+                  ].map((item, i) => (
+                    <li
+                      key={i}
+                      className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                      <div className="w-1.5 h-1.5 bg-medical-500 rounded-full" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="bg-medical-50 rounded-xl p-5">
+                <h3 className="text-sm font-semibold text-medical-800 mb-3">
+                  Resumen del Sistema
+                </h3>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600 dark:text-gray-400">
+                      Versión
+                    </span>
+                    <span className="font-medium text-gray-900 dark:text-gray-100">
+                      1.0.0
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600 dark:text-gray-400">
+                      Usuario
+                    </span>
+                    <span className="font-medium text-gray-900 dark:text-gray-100">
+                      {getRoleName(user?.TipoUsuario)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-600 dark:text-gray-400">
+                      Institución
+                    </span>
+                    <span className="font-medium text-gray-900 dark:text-gray-100">
+                      IP Valle Central
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="text-center text-xs text-gray-400 dark:text-gray-600 py-4">
+            Ficha-Vet &copy; {new Date().getFullYear()} — IP Valle Central, La
+            Serena
+          </div>
+        </div>
       </div>
     </div>
   );

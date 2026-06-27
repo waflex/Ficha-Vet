@@ -2,7 +2,7 @@ import axios from './axios';
 
 export const filtroDatos = async (filtro) => {
   try {
-    const response = await axios.get({ params: { filtro } });
+    const response = await axios.get('/Consultas/', { params: { filtro } });
     return response.data;
   } catch (error) {
     throw new Error('Error al obtener datos de la API: filtro', error);
@@ -30,7 +30,7 @@ export const obtenerDatosfiltradoM = async (id) => {
 
 export const getMascota = async (id) => {
   try {
-    const res = await axios.get(`Consultas/getMascota/${id}`);
+    const res = await axios.get(`Mascotas/obtenerMascota/${id}`);
     return res;
   } catch (error) {
     throw new Error('No se pudo conectar a la API:', error);
@@ -39,7 +39,7 @@ export const getMascota = async (id) => {
 
 export const getTutor = async (id) => {
   try {
-    const res = await axios.get(`Consultas/getTutor/${id}`);
+    const res = await axios.get(`Mascotas/obtenerTutor/${id}`);
     return res;
   } catch (error) {
     throw new Error('No se pudo conectar a la API:', error);
@@ -63,6 +63,7 @@ export const FichaAtender = async (id) => {
     throw new Error('No se pudo conectar a la API:', error);
   }
 };
+
 export const FichaCancelar = async (id) => {
   try {
     const res = await axios.post(`Consultas/FichaCancelar/${id}`);
