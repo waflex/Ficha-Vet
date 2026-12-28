@@ -45,3 +45,16 @@ test('microchip optional, leading zeros preserved, exact lookup and uniqueness',
  d.setPatientMicrochip(s,'student',p.id,'');assert.equal(p.microchip,'');
  assert.throws(()=>d.normalizeMicrochip('not a chip'),/Introduce un código/);
 });
+test('SOAP fields persist and protect previous records, without invented measurements',()=>{
+  const s=d.seed();const p=s.patients[0];const e=d.createEncounter(s,'student',{patientId:p.id,reason:'Caso ficticio'});
+  assert.equal(e.heartRate,null);assert.equal(e.respiratoryRate,null);assert.equal(e.subjective,'');
+  d.saveEncounter(s,'student',e.id,{subjective:'Antecedentes de ejemplo',observations:'Hallazgos registrados',weight:'6.2',heartRate:'80',respiratoryRate:'20',bodyCondition:'Escala registrada por alumno',assessment:'Hipótesis para discutir',planTests:'Exámenes a discutir',planProcedures:'Registro de práctica',planFollowUp:'Control por definir',notes:'Duda para docente'});
+  assert.equal(e.heartRate,80);assert.equal(e.respiratoryRate,20);assert.equal(e.planFollowUp,'Control por definir');
+  d.saveEncounter(s,'student',e.id,{notes:'Otra duda'});assert.equal(e.weight,6.2);assert.equal(e.subjective,'Antecedentes de ejemplo');
+  d.saveEncounter(s,'student',e.id,{heartRate:''});assert.equal(e.heartRate,null);
+  assert.throws(()=>d.saveEncounter(s,'student',e.id,{respiratoryRate:'texto'}),/rango|válido/);
+  const legacy={...e};delete legacy.assessment;delete legacy.heartRate;
+  const i=s.encounters.findIndex(x=>x.id===e.id);s.encounters[i]=legacy;
+  d.saveEncounter(s,'student',legacy.id,{assessment:'Nueva hipótesis académica',notes:'Legacy compatible'});
+  assert.equal(legacy.assessment,'Nueva hipótesis académica');assert.equal(legacy.observations,'Hallazgos registrados');
+});

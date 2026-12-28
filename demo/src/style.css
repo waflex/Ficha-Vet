@@ -30,3 +30,15 @@ input,textarea,select{border-color:#aac0d3}.form-panel fieldset:disabled input,.
 .chat-panel header{background:var(--deep)}.chat-toggle{background:var(--deep)}.bubble.assistant{background:#e9f1f7}.bubble.student{background:var(--accent)}.prompts button{border-color:#acc5da;color:var(--accent)}
 @media(max-width:900px){.workflow{grid-template-columns:repeat(2,minmax(0,1fr))}.workflow button{border-bottom:1px solid var(--line)}.workflow button:nth-child(even){border-right:0}}
 @media(max-width:440px){.workflow button{padding:12px 8px;gap:6px}.workflow .status-icon{width:24px;height:24px}.workflow strong{font-size:11px}.workflow-number{display:none}}
+
+
+/* SOAP clinical teaching folio — distinct sections, never auto-filled clinical values. */
+.soap-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:10px}
+.soap-emblem{font-family:ui-monospace,monospace;letter-spacing:.08em;font-size:12px;white-space:nowrap;background:var(--pale);border:1px solid var(--line);padding:7px 10px;color:var(--accent);font-weight:800;border-radius:3px}
+.soap-section{border-top:1px solid var(--line);padding-top:20px;margin-top:16px}
+.soap-heading{display:flex;gap:10px;align-items:flex-start;margin:0 0 10px}
+.soap-letter{display:inline-grid;place-items:center;width:33px;height:33px;flex:0 0 33px;font-size:18px;font-weight:800;background:#e6f0fa;border:1px solid #b6ccdf;color:var(--accent);border-radius:3px}
+.soap-heading h3{font-size:16px;margin:0;line-height:1.25}.soap-heading p{font-size:12px;line-height:1.4;margin-top:4px;color:var(--muted)}
+.case-motive{background:#f2f6fa;border-left:3px solid #8baac6;padding:10px 12px;display:grid;gap:2px;margin:10px 0;color:var(--ink);font-size:13px}.case-motive small{margin-top:3px}
+.soap-section label{margin:10px 0}.soap-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:16px;border-top:1px solid var(--line);margin-top:15px}.soap-actions span{font-size:12px;color:var(--muted)}
+@media(max-width:530px){.soap-intro,.soap-actions{flex-wrap:wrap}.soap-actions button{width:100%}}

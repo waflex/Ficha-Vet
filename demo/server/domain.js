@@ -52,13 +52,21 @@ export function addPatient(s,role,input){
 export function createEncounter(s,role,input){
   hasRole(role,['student','teacher']);patient(s,input.patientId);
   if(s.encounters.length>=200)fail('Límite de fichas de la demo.');
-  const e={id:randomUUID(),code:next(s,'nextEncounter','FC'),patientId:input.patientId,date:now(),student:people[role].name,status:'En espera',reason:str(input.reason,'Motivo de consulta',500),observations:'',weight:null,temperature:null,notes:'',medications:[],history:[],review:''};
+  const e={id:randomUUID(),code:next(s,'nextEncounter','FC'),patientId:input.patientId,date:now(),student:people[role].name,status:'En espera',reason:str(input.reason,'Motivo de consulta',500),subjective:'',observations:'',weight:null,temperature:null,heartRate:null,respiratoryRate:null,bodyCondition:'',assessment:'',planTests:'',planProcedures:'',planFollowUp:'',notes:'',medications:[],history:[],review:''};
   event(e,role,'Ingreso a sala de espera');s.encounters.unshift(e);return e;
 }
 export function saveEncounter(s,role,id,input){
   hasRole(role,['student','teacher']);const e=encounter(s,id);
   if(!['En espera','En atención','Devuelta'].includes(e.status))fail('La ficha está bloqueada mientras se revisa o después de validarse.');
-  Object.assign(e,{status:'En atención',observations:str(input.observations,'Hallazgos observados',1000,true),weight:number(input.weight,'Peso registrado',0.01,2000),temperature:number(input.temperature,'Temperatura registrada',0,50),notes:str(input.notes,'Notas académicas',1000,true)});
+  // The SOAP fields are optional for older records and unperformed examinations.
+  // Missing input values preserve existing data; explicit empty values mean not recorded.
+  const update={status:'En atención'};
+  const textFields={subjective:'Anamnesis',observations:'Hallazgos observados',bodyCondition:'Condición corporal',assessment:'Evaluación académica',planTests:'Exámenes para discusión',planProcedures:'Procedimientos registrados',planFollowUp:'Seguimiento académico',notes:'Notas y dudas'};
+  for(const [key,label] of Object.entries(textFields))if(Object.hasOwn(input,key))update[key]=str(input[key],label,key==='bodyCondition'?80:1000,true);
+  const numericFields={weight:['Peso registrado',0.01,2000],temperature:['Temperatura registrada',0,50],heartRate:['Frecuencia cardíaca registrada',0,1000],respiratoryRate:['Frecuencia respiratoria registrada',0,1000]};
+  // Ranges constrain invalid input only; no interpretation of normal values.
+  for(const [key,[label,min,max]] of Object.entries(numericFields))if(Object.hasOwn(input,key))update[key]=number(input[key],label,min,max);
+  Object.assign(e,update);
   event(e,role,'Ficha guardada');return e;
 }
 export function addMedication(s,role,id,input){
@@ -80,7 +88,7 @@ export function review(s,role,id,action,comment=''){
   if(e.status!=='Pendiente de revisión')fail('La ficha no está pendiente de revisión.');
   e.review=str(comment,'Retroalimentación docente',1000,action==='approve');
   if(action==='approve'){e.status='Validada';for(const m of e.medications)m.status='Revisado académicamente';event(e,role,'Validación académica',e.review);}
-  else if(action==='return'){e.status='Devuelta';event(e,role,'Devuelta al alumno',e.review);}
+  else if(action==='return'){e.status='Devuelta';event(e,role,'Requiere ajustes',e.review);}
   else fail('Acción inválida.');return e;
 }
 export function addAppointment(s,role,input){
