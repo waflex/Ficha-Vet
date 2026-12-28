@@ -1,0 +1,7 @@
+**
+!demo/
+!demo/**
+demo/node_modules/
+demo/dist/
+demo/test/
+demo/.env*

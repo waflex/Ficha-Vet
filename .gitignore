@@ -42,3 +42,11 @@ testem.log
 Thumbs.db
 .vscode/settings.json
 client/.env
+
+# Demo académica aislada
+.fichavet.env
+.env
+.env.*
+!*.env.example
+**/node_modules/
+/demo/dist/

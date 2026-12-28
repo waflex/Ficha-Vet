@@ -1,0 +1,48 @@
+services:
+  db:
+    image: mongo:8.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Set MONGO_ROOT_PASSWORD}
+      MONGO_INITDB_DATABASE: fichavet_demo
+      MONGO_APP_USER: ficha_demo
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?Set MONGO_APP_PASSWORD}
+    volumes:
+      - ficha_db:/data/db
+      - ./demo/docker/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --host 127.0.0.1 --authenticationDatabase fichavet_demo --username \"$$MONGO_APP_USER\" --password \"$$MONGO_APP_PASSWORD\" --eval 'quit(db.adminCommand({ping:1}).ok === 1 ? 0 : 1)'"]
+      interval: 10s
+      timeout: 8s
+      retries: 20
+      start_period: 20s
+    networks: [ficha]
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile.demo
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      MONGO_HOST: db
+      MONGO_DB: fichavet_demo
+      MONGO_USER: ficha_demo
+      MONGO_PASSWORD: ${MONGO_APP_PASSWORD:?Set MONGO_APP_PASSWORD}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+      PORT: 4020
+    ports:
+      - "127.0.0.1:${DEMO_PORT:-4020}:4020"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:4020/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    networks: [ficha]
+volumes:
+  ficha_db:
+networks:
+  ficha:
