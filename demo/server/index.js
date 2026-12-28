@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import * as domain from './domain.js';
+import {createAssistant} from './assistant.js';
 import {createStore,MongoSessionStore} from './store.js';
 const BASE='/fichavet';
 const __dirname=path.dirname(fileURLToPath(import.meta.url));
@@ -11,7 +12,7 @@ const dist=path.resolve(__dirname,'../dist');
 const profiles={alumno:'student',docente:'teacher',admin:'admin'};
 const random=()=>crypto.randomBytes(32).toString('hex');
 const wrap=fn=>(req,res,next)=>Promise.resolve().then(()=>fn(req,res)).catch(next);
-export function buildApp({store,sessionStore,secret,production=false,serveFrontend=false}){
+export function buildApp({store,sessionStore,secret,production=false,serveFrontend=false,assistantAnswer=createAssistant()}){
   if(typeof secret!=='string'||secret.length<32)throw Error('SESSION_SECRET must be at least 32 characters');
   const root=express();root.disable('x-powered-by');
   if(production)root.set('trust proxy',1);
@@ -58,7 +59,7 @@ export function buildApp({store,sessionStore,secret,production=false,serveFronte
   app.post('/api/encounters/:id/review',wrap(async(req,res)=>res.json(await transact(req,s=>domain.review(s,req.session.role,req.params.id,req.body.action,req.body.comment)))));
   app.post('/api/appointments',wrap(async(req,res)=>res.status(201).json(await transact(req,s=>domain.addAppointment(s,req.session.role,req.body)))));
   app.patch('/api/appointments/:id',wrap(async(req,res)=>res.json(await transact(req,s=>domain.updateAppointment(s,req.session.role,req.params.id,req.body.status)))));
-  app.post('/api/assistant',wrap(async(req,res)=>res.json({mode:'educativo local',answer:domain.assistant(req.body.question)})));
+  app.post('/api/assistant',wrap(async(req,res)=>res.json(await assistantAnswer(req.body.question))));
   app.post('/api/reset',wrap(async(req,res)=>{
     req.session.workspace=crypto.randomUUID();await new Promise((r,j)=>req.session.save(e=>e?j(e):r()));res.json({ok:true});
   }));

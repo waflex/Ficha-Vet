@@ -15,9 +15,20 @@ La rama `develop` incluye una **demostración académica aislada**, construida e
 
 ## Asistente educativo
 
-La demo pública usa respuestas educativas locales, sin llamadas externas, datos clínicos enviados a terceros ni consumo de API. El asistente no sustituye al docente ni a un profesional veterinario. En posible urgencia remite a atención veterinaria inmediata.
+Con `GEMINI_API_KEY` en `.fichavet.env` (archivo local ignorado por Git), Gemini 3.5 Flash-Lite responde primero a temas académicos reconocidos. Si no hay clave, la consulta es clínica, el proveedor falla, excede la cuota o tarda demasiado, se usa el asistente local. La interfaz identifica el origen de cada respuesta.
 
-Una integración futura con OpenRouter o Gemini debe ser exclusivamente server-side, en un entorno docente autenticado con clave dedicada y límites de uso; no reutilizar variables públicas `VITE_*` de proyectos anteriores. Requiere evaluar privacidad, consentimiento, calidad clínica, criterios de seguridad y documentación autorizada por el docente. Nunca proporcionar una receta o recomendar dosis individualizadas automáticamente.
+Añade al final de `.fichavet.env`, **sin reemplazar las variables existentes**:
+
+```dotenv
+GEMINI_API_KEY=TU_CLAVE
+GEMINI_ENABLED=1
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_DAILY_LIMIT=30
+```
+
+La clave se pasa únicamente al backend; el navegador nunca la recibe. El servidor clasifica preguntas y envía solamente temas académicos predeterminados, no texto original del usuario, fichas, pacientes, historiales ni datos de tutores. No realiza llamadas de herramientas. Limita respuestas a 512 tokens, 30 llamadas externas diarias por instancia (reinicio restablece contador), máximo dos concurrentes, caché por tema y día, timeout de 10 segundos y pausa de un minuto después de errores. Fijar `GEMINI_ENABLED=0` desactiva Gemini sin afectar la demo. No garantiza gratuidad si el proyecto de Google tiene facturación activa: utiliza la cuota gratuita o limita el gasto en Google AI Studio. [Modelo y documentación](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite).
+
+Este asistente no sustituye al docente ni a un profesional veterinario. Ante una posible urgencia remite a atención veterinaria inmediata. No emite recetas ni recomendaciones clínicas individualizadas.
 
 ## Desarrollo local
 
@@ -49,6 +60,6 @@ Genera secretos en `.fichavet.env` local; inicia MongoDB en un volumen y red ind
 
 - Usuarios reales con permisos por sede/curso, consentimiento de tutores y auditoría clínica.
 - Catálogo de medicamentos y nutrición mantenidos por docentes a partir de fuentes autorizadas, con revisión; no prescripción automática.
-- Integración IA docente privada con clave aislada, cuotas, pruebas de seguridad y fuentes verificadas.
+- Ampliar la IA docente privada a más temas, con fuentes autorizadas y cuotas persistentes para producción institucional.
 - Pruebas de integración MongoDB y Docker en VPS; separación de colecciones para uso institucional real; exportaciones y copias de seguridad.
 - Retomar la herramienta histórica MS-DOS de nutrición como proyecto separado, tras revisar licencia y lógica de cálculo.

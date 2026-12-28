@@ -42,3 +42,6 @@ input,textarea,select{border-color:#aac0d3}.form-panel fieldset:disabled input,.
 .case-motive{background:#f2f6fa;border-left:3px solid #8baac6;padding:10px 12px;display:grid;gap:2px;margin:10px 0;color:var(--ink);font-size:13px}.case-motive small{margin-top:3px}
 .soap-section label{margin:10px 0}.soap-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:16px;border-top:1px solid var(--line);margin-top:15px}.soap-actions span{font-size:12px;color:var(--muted)}
 @media(max-width:530px){.soap-intro,.soap-actions{flex-wrap:wrap}.soap-actions button{width:100%}}
+
+.chat-source{display:block;font-size:.72rem;font-weight:700;line-height:1.35;margin-bottom:.5rem;color:var(--muted, #465e79)}
+.bubble{white-space:pre-line;overflow-wrap:anywhere}
