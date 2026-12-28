@@ -45,3 +45,5 @@ input,textarea,select{border-color:#aac0d3}.form-panel fieldset:disabled input,.
 
 .chat-source{display:block;font-size:.72rem;font-weight:700;line-height:1.35;margin-bottom:.5rem;color:var(--muted, #465e79)}
 .bubble{white-space:pre-line;overflow-wrap:anywhere}
+
+.chat-disclaimer{display:block;margin-top:.8rem;padding-top:.6rem;border-top:1px solid #bdcbd5;color:#596775;font-size:.79rem;line-height:1.45;font-style:italic;font-weight:400}

@@ -18,8 +18,10 @@ const topics=[
 ];
 const normalize=q=>q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const blocked=/urgenc|emergen|convuls|no respira|sangrad|intoxic|desmay|dolor intens|no puede respirar|accident|envenen|dosis|mg\s*\/\s*kg|medicament|recet|farmac|tratam|antibiot|diagnost|prescri|inyecc|inyec|cuanto.*(dar|comer)|darle|potencialmente tox|mi (perro|gato|mascota)|que le doy|sintomas/;
-const systemInstruction='Eres un asistente de aprendizaje de FichaVet para estudiantes de veterinaria. Responde en español claro, en 2 a 5 frases, con enfoque estrictamente educativo en el tema fijo. No interpretes hallazgos, no des consejos clínicos, diagnósticos, tratamientos, medicamentos, dosis, valores de referencia, dietas, instrucciones de procedimientos ni recomendaciones para un animal real. No inventes fuentes ni hechos. No solicites datos de pacientes o tutores. Si no sabes, reconoce la limitación. El docente responsable revisa todo ejercicio.';
-const fallback=(answer)=>({mode:'educativo local',answer});
+const systemInstruction='Eres un asistente de aprendizaje de FichaVet para estudiantes de veterinaria. Responde en español claro, en 2 a 5 frases, con enfoque estrictamente educativo en el tema fijo. No interpretes hallazgos, no des consejos clínicos, diagnósticos, tratamientos, medicamentos, dosis, valores de referencia, dietas, instrucciones de procedimientos ni recomendaciones para un animal real. No inventes fuentes ni hechos. No solicites datos de pacientes o tutores. Si no sabes, reconoce la limitación. No añadas despedidas, firmas ni recordatorios de consultar al docente: el sistema los presenta por separado.';
+const disclaimer='Consulta al docente responsable antes de aplicar cualquier procedimiento.';
+const localEnding=disclaimer.slice(0,-1)+'; si persiste una duda, revísala con él.';
+const fallback=(answer)=>({mode:'educativo local',answer:answer.endsWith(localEnding)?answer.slice(0,-localEnding.length).trim():answer,disclaimer});
 export function createAssistant({env=process.env,fetcher=globalThis.fetch,now=Date.now}={}){
   const key=env.GEMINI_API_KEY?.trim();
   const model=env.GEMINI_MODEL||'gemini-3.5-flash-lite';
@@ -51,7 +53,9 @@ export function createAssistant({env=process.env,fetcher=globalThis.fetch,now=Da
       const candidate=payload.candidates?.[0];
       const result=candidate?.content?.parts?.filter(p=>!p.thought&&typeof p.text==='string').map(p=>p.text).join(' ').trim();
       if(candidate?.finishReason!=='STOP'||!result||result.length>2000||/\d\s*(mg|mcg|ml|g\s*\/\s*kg|ui)\b|(?:administra|receta|suministra|inyecta|dale)\s/i.test(result))throw Error('unusable response');
-      const output={mode:'gemini',topic,answer:result+'\n\nConsulta al docente responsable antes de aplicar cualquier procedimiento.'};
+      const answer=result.replace(/(?:\s*Consulta al docente responsable antes de aplicar cualquier procedimiento\.?)+\s*$/i,'').trim();
+      if(!answer)throw Error('empty response');
+      const output={mode:'gemini',topic,answer,disclaimer};
       if(day===date)cache.set(topic,output);
       return output;
     }catch{
