@@ -35,3 +35,13 @@ test('visitor state is isolated; mutation rollback on exceptions',async()=>{
   assert.equal(await store.transact('a',s=>s.patients.length),a+1);
   assert.equal(await store.transact('b',s=>s.patients.length),b);
 });
+test('microchip optional, leading zeros preserved, exact lookup and uniqueness',()=>{
+ const s=d.seed();const luna=d.patientByMicrochip(s,'000 000 000 000 001');assert.equal(luna.name,'Luna');
+ assert.equal(d.patientByMicrochip(s,'000000000000099'),null);
+ assert.throws(()=>d.addPatient(s,'student',{name:'Duplicate',species:'Canino',age:'4',sex:'Macho',guardianName:'Ficticio',microchip:'000000000000001'}),/asociado/);
+ const p=d.addPatient(s,'student',{name:'Test chip',species:'Canino',age:'4',sex:'Macho',guardianName:'Ficticio',microchip:'a1b2c3d4e5'});
+ assert.equal(p.microchip,'A1B2C3D4E5');assert.equal(d.patientByMicrochip(s,'a1b2c3d4e5').id,p.id);
+ assert.throws(()=>d.setPatientMicrochip(s,'student',p.id,'000000000000002'),/asociado/);
+ d.setPatientMicrochip(s,'student',p.id,'');assert.equal(p.microchip,'');
+ assert.throws(()=>d.normalizeMicrochip('not a chip'),/Introduce un código/);
+});

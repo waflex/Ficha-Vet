@@ -3,3 +3,30 @@
 @media(max-width:700px){.app{display:block}.sidebar{position:static;height:auto;padding:15px}.sidebar .logo{font-size:22px}.workspace-name,.side-bottom{display:none}.sidebar nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:13px}.sidebar nav button{font-size:11px;padding:7px 8px;gap:4px}.sidebar nav button.active{border-left:0;border-bottom:2px solid var(--accent);padding:7px 8px}.nav-icon{font-size:13px;width:13px}.topbar{padding:10px 15px;gap:10px}.topbar>span:first-child{max-width:45%}.profile strong{font-size:12px}.content{padding:15px 12px 40px}.page-head{flex-direction:column;align-items:flex-start;gap:12px}.metrics article{padding:13px;min-height:112px}.metrics strong{font-size:32px}.metrics small{font-size:10px}.patient-strip{grid-template-columns:1fr}.patient-tile{border-right:0}.form-grid,.detail-grid{grid-template-columns:1fr}.form-panel{padding:16px}.panel-head{padding:14px}.panel-head h2{font-size:16px}.panel-head .text-button{white-space:normal}.profile{gap:6px}.patient-context{padding:12px;flex-wrap:wrap}.patient-context>div{min-width:180px}.login{margin:0;display:block;min-height:100vh}.login-art,.login-content{padding:24px}.login-art{gap:30px}.login-art h1{font-size:37px}.login-note{display:none}.login-content h2{font-size:26px}.chat-toggle{right:12px;bottom:12px}.chat-panel{right:12px;bottom:68px}.badge{font-size:10px}.demo-banner{margin-bottom:20px}footer{padding:15px}}
 
 .profile-switch{display:none}@media(max-width:700px){.profile-switch{display:inline-block}}
+
+.patient-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:18px;align-items:end;margin-bottom:5px}.patient-tools .search{max-width:none;margin:0}.chip-search{display:flex;gap:8px;align-items:end}.chip-search label{flex:1}.chip-search button{white-space:nowrap}.chip-hint{margin:0 0 16px}.chip-result{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.chip-update{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.chip-update button{margin:8px 0;display:block}.chip-update small{display:block}@media(max-width:800px){.patient-tools{grid-template-columns:1fr}.chip-search{flex-wrap:wrap}.chip-search label{min-width:200px}}
+
+
+/* Impeccable: identity derived from the original Ficha Digital Veterinaria mark. */
+:root{color:#203447;background:#f2f6fa;--ink:#203447;--muted:#526a7a;--line:#d5e0ea;--accent:#28659c;--deep:#1d3957;--pale:#e8f1f9;--orange:#b66842}
+.brand-emblem{width:39px;height:39px;flex:0 0 39px;background:white;border-radius:5px;overflow:hidden;display:inline-block;position:relative}
+.brand-emblem img{position:absolute;width:293px;height:auto;max-width:none;left:-131px;top:-28px}
+.logo>span>span{color:#335472}.logo small{color:#607f9c;font-size:8px;letter-spacing:.08em}
+.logo{color:var(--accent)}
+.sidebar nav button{color:#496578}.nav-icon{color:#447bac}.sidebar nav button.active{background:#e4eff8;color:#245f97;border-color:#28659c}.sidebar nav button:hover{background:#edf4fa}
+.workspace-name{color:#54768e}.demo-banner{background:#e7f0f8;color:#41637f;border-color:#6c9ac0}
+.primary:hover{background:#194f82}.secondary{border-color:#9eb9d0;color:#28659c}.secondary:hover{background:#e8f1f9}
+.metrics article{border-top-color:#6e9bc3}.metrics .highlight{border-top-color:#d29461}.metrics .highlight strong{color:#a76338}
+.avatar{background:#e1eef9;border-color:#b9d2e8;color:#28659c}.topbar{color:#54738a}.topbar b{color:#b8cbd9}
+.badge{gap:5px;padding:5px 8px}.status-icon{width:17px;height:17px;object-fit:contain;flex:none}.badge.waiting{background:#f8efcf;color:#795c17}.badge.progress{background:#e1effa;color:#265d91}.badge.review{background:#f8e7d6;color:#8f5029}.badge.approved{background:#e1f2e4;color:#2c6a47}
+th{background:#e8f0f7;color:#526f88}td{border-color:#e2ebf3}tbody tr:hover,.patient-tile:hover{background:#f4f8fc}
+.animal{background:#e0f0fb;color:#306f9f}.animal.cat{background:#fae9dc;color:#a36a43}.patient-context{border-color:#d5e0ea}
+input,textarea,select{border-color:#aac0d3}.form-panel fieldset:disabled input,.form-panel fieldset:disabled textarea{background:#f4f7fa;color:#4d6878}.notice{background:#e3f1e7}.timeline{border-color:#8eafcb}.timeline article:before{background:#477ca8}
+.workflow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);background:#f5f8fb}
+.workflow button{position:relative;display:flex;align-items:center;gap:10px;border:none;border-right:1px solid var(--line);background:transparent;padding:17px 14px;text-align:left;color:var(--ink);min-width:0}
+.workflow button:last-child{border:0}.workflow button:hover{background:#e3edf6}.workflow-number{font-size:10px;font-family:ui-monospace,monospace;color:#65839c}.workflow .status-icon{width:31px;height:31px}.workflow button>span:last-child{min-width:0}.workflow strong{display:block;font-size:12px;line-height:1.2}.workflow small{display:block;margin-top:3px}
+.record-filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:15px}.record-filters button{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:white;color:var(--ink);padding:7px 10px;border-radius:4px;font-size:12px}.record-filters button.filter-active{background:#e4eff9;border-color:#83a9c9;color:#245e92}
+.login-art .logo{color:#d6eafa}.login-art .logo small{color:#c6dbee}.login-art .logo>span>span{color:white}.login-art .eyebrow{color:#f1ceac}.login-art p:not(.eyebrow){color:#d4e2f0}.login-note{border-color:#6b8da9;color:#d0e0f0}
+.chat-panel header{background:var(--deep)}.chat-toggle{background:var(--deep)}.bubble.assistant{background:#e9f1f7}.bubble.student{background:var(--accent)}.prompts button{border-color:#acc5da;color:var(--accent)}
+@media(max-width:900px){.workflow{grid-template-columns:repeat(2,minmax(0,1fr))}.workflow button{border-bottom:1px solid var(--line)}.workflow button:nth-child(even){border-right:0}}
+@media(max-width:440px){.workflow button{padding:12px 8px;gap:6px}.workflow .status-icon{width:24px;height:24px}.workflow strong{font-size:11px}.workflow-number{display:none}}

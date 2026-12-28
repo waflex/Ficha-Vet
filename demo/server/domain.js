@@ -17,6 +17,28 @@ function date(value,label){if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}(?:T\
 function hasRole(role,allowed){if(!allowed.includes(role))fail('No tienes permiso para esta acción.',403)}
 const find=(list,id,label)=>{const val=list.find(v=>v.id===id);if(!val)fail(label+' no encontrado.',404);return val};
 export const patient=(s,id)=>find(s.patients,id,'Paciente');
+export function normalizeMicrochip(value){
+  if(value==null||value==='')return '';
+  if(typeof value!=='string'||value.length>60)fail('El microchip debe ser un identificador de texto.');
+  const chip=value.trim().replace(/[ -]/g,'').toUpperCase();
+  if(!chip)return '';
+  if(!/^\d{15}$/.test(chip)&&!/^[0-9A-F]{9,14}$/.test(chip))fail('Introduce un código ISO de 15 dígitos o un identificador hexadecimal anterior de 9 a 14 caracteres.');
+  return chip;
+}
+function uniqueChip(s,value,id=null){
+  const chip=normalizeMicrochip(value);
+  if(chip&&s.patients.some(p=>p.id!==id&&p.microchip===chip))fail('Este microchip ya está asociado a otro paciente.',409);
+  return chip;
+}
+export function setPatientMicrochip(s,role,id,value){
+  hasRole(role,['student','teacher','admin']);
+  const p=patient(s,id);p.microchip=uniqueChip(s,value,id);p.chipUpdatedAt=now();return p;
+}
+export function patientByMicrochip(s,value){
+  const chip=normalizeMicrochip(value);
+  if(!chip)fail('Introduce un microchip para buscar.');
+  return s.patients.find(p=>p.microchip===chip)||null;
+}
 export const encounter=(s,id)=>find(s.encounters,id,'Ficha');
 export const appointment=(s,id)=>find(s.appointments,id,'Control');
 const next=(s,key,prefix)=>prefix+'-'+String(s[key]++).padStart(4,'0');
@@ -24,7 +46,7 @@ const event=(e,role,action,comment='')=>e.history.push({id:randomUUID(),actor:pe
 export function addPatient(s,role,input){
   hasRole(role,['student','teacher','admin']);if(s.patients.length>=120)fail('Límite de pacientes de la demo.');
   if(!['Canino','Felino','Otro'].includes(input.species))fail('Selecciona una especie.');
-  const p={id:randomUUID(),code:next(s,'nextPatient','FV'),name:str(input.name,'Nombre de mascota',60),species:input.species,breed:str(input.breed,'Raza',60,true),age:str(input.age,'Edad',30),sex:str(input.sex,'Sexo',30),history:str(input.history,'Antecedentes',500,true),guardian:{name:str(input.guardianName,'Nombre de tutor',100),email:str(input.guardianEmail,'Correo',100,true),phone:str(input.guardianPhone,'Teléfono',40,true)},createdAt:now()};
+  const p={id:randomUUID(),code:next(s,'nextPatient','FV'),name:str(input.name,'Nombre de mascota',60),species:input.species,microchip:uniqueChip(s,input.microchip),breed:str(input.breed,'Raza',60,true),age:str(input.age,'Edad',30),sex:str(input.sex,'Sexo',30),history:str(input.history,'Antecedentes',500,true),guardian:{name:str(input.guardianName,'Nombre de tutor',100),email:str(input.guardianEmail,'Correo',100,true),phone:str(input.guardianPhone,'Teléfono',40,true)},createdAt:now()};
   s.patients.unshift(p);return p;
 }
 export function createEncounter(s,role,input){
@@ -71,8 +93,8 @@ export function updateAppointment(s,role,id,status){
 export function seed(){
   const s={patients:[],encounters:[],appointments:[],nextPatient:1001,nextEncounter:2001};
   const data=[
-    {name:'Luna',species:'Canino',breed:'Mestiza',age:'4 años',sex:'Hembra',history:'Seguimiento académico preventivo.',guardianName:'Camila Pérez (ficticia)',guardianEmail:'camila@example.test',guardianPhone:'No registrado'},
-    {name:'Milo',species:'Felino',breed:'Doméstico de pelo corto',age:'2 años',sex:'Macho',history:'Registro de antecedentes en simulación.',guardianName:'Diego Rojas (ficticio)',guardianEmail:'diego@example.test',guardianPhone:'No registrado'},
+    {name:'Luna',species:'Canino',microchip:'000000000000001',breed:'Mestiza',age:'4 años',sex:'Hembra',history:'Seguimiento académico preventivo.',guardianName:'Camila Pérez (ficticia)',guardianEmail:'camila@example.test',guardianPhone:'No registrado'},
+    {name:'Milo',species:'Felino',microchip:'000000000000002',breed:'Doméstico de pelo corto',age:'2 años',sex:'Macho',history:'Registro de antecedentes en simulación.',guardianName:'Diego Rojas (ficticio)',guardianEmail:'diego@example.test',guardianPhone:'No registrado'},
     {name:'Bruno',species:'Canino',breed:'Labrador mestizo',age:'7 años',sex:'Macho',history:'Control de seguimiento didáctico.',guardianName:'Valentina Soto (ficticia)',guardianEmail:'valentina@example.test',guardianPhone:'No registrado'},
     {name:'Nina',species:'Felino',breed:'Mestiza',age:'5 años',sex:'Hembra',history:'Ficha de ejemplo sin antecedentes adicionales.',guardianName:'Martín Vega (ficticio)',guardianEmail:'martin@example.test',guardianPhone:'No registrado'}
   ];

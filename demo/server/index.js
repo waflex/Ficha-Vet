@@ -18,7 +18,7 @@ export function buildApp({store,sessionStore,secret,production=false,serveFronte
   root.get('/healthz',(req,res)=>res.json({ok:true}));
   const app=express.Router();
   app.use((req,res,next)=>{res.set({'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'strict-origin-when-cross-origin','Content-Security-Policy':"default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'"});next()});
-  if(serveFrontend)app.use('/assets',express.static(path.join(dist,'assets'),{maxAge:'1y',immutable:true}));
+  if(serveFrontend){app.use('/assets',express.static(path.join(dist,'assets'),{maxAge:'1y',immutable:true}));app.use('/brand',express.static(path.join(dist,'brand'),{maxAge:'1h'}));}
   const limits=new Map();
   app.use('/api',(req,res,next)=>{
     const now=Date.now(),key=req.ip;
@@ -49,6 +49,9 @@ export function buildApp({store,sessionStore,secret,production=false,serveFronte
   const transact=(req,fn)=>store.transact(req.session.workspace,fn);
   app.get('/api/state',wrap(async(req,res)=>res.json(await transact(req,s=>s))));
   app.post('/api/patients',wrap(async(req,res)=>res.status(201).json(await transact(req,s=>domain.addPatient(s,req.session.role,req.body)))));
+  app.get('/api/patients/by-chip/:chip',wrap(async(req,res)=>res.json(await transact(req,s=>domain.patientByMicrochip(s,req.params.chip)))));
+  app.patch('/api/patients/:id/microchip',wrap(async(req,res)=>res.json(await transact(req,s=>domain.setPatientMicrochip(s,req.session.role,req.params.id,req.body.microchip)))));
+
   app.post('/api/encounters',wrap(async(req,res)=>res.status(201).json(await transact(req,s=>domain.createEncounter(s,req.session.role,req.body)))));
   app.patch('/api/encounters/:id',wrap(async(req,res)=>res.json(await transact(req,s=>domain.saveEncounter(s,req.session.role,req.params.id,req.body)))));
   app.post('/api/encounters/:id/medication',wrap(async(req,res)=>res.status(201).json(await transact(req,s=>domain.addMedication(s,req.session.role,req.params.id,req.body)))));
