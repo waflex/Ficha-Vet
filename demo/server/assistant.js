@@ -18,7 +18,7 @@ const topics=[
 ];
 const normalize=q=>q.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const blocked=/urgenc|emergen|convuls|no respira|sangrad|intoxic|desmay|dolor intens|no puede respirar|accident|envenen|dosis|mg\s*\/\s*kg|medicament|recet|farmac|tratam|antibiot|diagnost|prescri|inyecc|inyec|cuanto.*(dar|comer)|darle|potencialmente tox|mi (perro|gato|mascota)|que le doy|sintomas/;
-const systemInstruction='Eres un asistente de aprendizaje de FichaVet para estudiantes de veterinaria. Responde en español claro, en 2 a 5 frases, con enfoque estrictamente educativo en el tema fijo. No interpretes hallazgos, no des consejos clínicos, diagnósticos, tratamientos, medicamentos, dosis, valores de referencia, dietas, instrucciones de procedimientos ni recomendaciones para un animal real. No inventes fuentes ni hechos. No solicites datos de pacientes o tutores. Si no sabes, reconoce la limitación. No añadas despedidas, firmas ni recordatorios de consultar al docente: el sistema los presenta por separado.';
+const systemInstruction='Eres un asistente de aprendizaje de FichaVet para estudiantes de veterinaria. Responde en español directo, con enfoque estrictamente educativo en el tema fijo. Contesta exactamente el objetivo solicitado, sin preámbulos. Para preguntas sobre cómo organizar, registrar o preparar algo, entrega una lista numerada de 3 a 5 pasos concretos, cada uno en una línea, máximo 18 palabras por paso. Para definiciones, usa una frase y hasta 3 puntos si ayudan. Para ejemplos, usa un esquema ficticio genérico, sin datos de animales reales. Usa lenguaje sencillo y no repitas la pregunta. No uses Markdown de negrita ni encabezados. Máximo 110 palabras. No interpretes hallazgos, no des consejos clínicos, diagnósticos, tratamientos, medicamentos, dosis, valores de referencia, dietas, instrucciones de procedimientos ni recomendaciones para un animal real. No inventes fuentes ni hechos. No solicites datos de pacientes o tutores. Si no sabes, reconoce la limitación. No añadas despedidas, firmas ni recordatorios de consultar al docente: el sistema los presenta por separado.';
 const disclaimer='Consulta al docente responsable antes de aplicar cualquier procedimiento.';
 const localEnding=disclaimer.slice(0,-1)+'; si persiste una duda, revísala con él.';
 const fallback=(answer)=>({mode:'educativo local',answer:answer.endsWith(localEnding)?answer.slice(0,-localEnding.length).trim():answer,disclaimer});
@@ -37,16 +37,18 @@ export function createAssistant({env=process.env,fetcher=globalThis.fetch,now=Da
     if(!configured||blocked.test(q))return fallback(local);
     const topic=topics.find(([pattern])=>pattern.test(q))?.[1];
     if(!topic)return fallback(local);
+    const intent=/\b(que es|que significa|define|definicion|en que consiste)\b/.test(q)?'Define el concepto brevemente, sin añadir pasos innecesarios.':/ejemplo|plantilla|modelo/.test(q)?'Muestra un esquema de ejemplo con campos genéricos, sin datos clínicos.':'Da una lista breve y concreta de pasos o campos que debe considerar el estudiante, no una definición extensa.';
+    const cacheKey=topic+'|'+intent;
     const date=new Date(now()).toISOString().slice(0,10);
     if(date!==day){day=date;count=0;cache.clear();}
-    if(cache.has(topic))return cache.get(topic);
+    if(cache.has(cacheKey))return cache.get(cacheKey);
     if(count>=limit||inFlight>=2||now()<cooldownUntil)return fallback(local);
     count++;inFlight++;
     try{
       const response=await fetcher('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{
         method:'POST',redirect:'error',signal:AbortSignal.timeout(10000),
         headers:{'Content-Type':'application/json','x-goog-api-key':key},
-        body:JSON.stringify({systemInstruction:{parts:[{text:systemInstruction}]},contents:[{role:'user',parts:[{text:'Explica este tema académico general: '+topic}]}],generationConfig:{maxOutputTokens:512,temperature:0.3,thinkingConfig:{thinkingLevel:'MINIMAL'}}})
+        body:JSON.stringify({systemInstruction:{parts:[{text:systemInstruction}]},contents:[{role:'user',parts:[{text:'Tema académico: '+topic+'. Objetivo: '+intent}]}],generationConfig:{maxOutputTokens:512,temperature:0.3,thinkingConfig:{thinkingLevel:'MINIMAL'}}})
       });
       if(!response.ok)throw Error('provider unavailable');
       const payload=await response.json();
@@ -56,7 +58,7 @@ export function createAssistant({env=process.env,fetcher=globalThis.fetch,now=Da
       const answer=result.replace(/(?:\s*Consulta al docente responsable antes de aplicar cualquier procedimiento\.?)+\s*$/i,'').trim();
       if(!answer)throw Error('empty response');
       const output={mode:'gemini',topic,answer,disclaimer};
-      if(day===date)cache.set(topic,output);
+      if(day===date)cache.set(cacheKey,output);
       return output;
     }catch{
       // No provider bodies, keys, or private questions in logs; no retries.
