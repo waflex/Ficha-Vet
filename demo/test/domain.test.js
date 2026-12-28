@@ -4,7 +4,7 @@ import * as d from '../server/domain.js';
 import {MemoryStore} from '../server/store.js';
 test('academic workflow locks pending and validated records and requires teacher review',()=>{
   const s=d.seed();const e=d.createEncounter(s,'student',{patientId:s.patients[0].id,reason:'Fictitious'});
-  d.saveEncounter(s,'student',e.id,{observations:'Dato observado',weight:5,temperature:38,notes:'Práctica'});
+  d.startEncounter(s,'student',e.id);d.saveEncounter(s,'student',e.id,{observations:'Dato observado',weight:5,temperature:38,notes:'Práctica'});
   d.addMedication(s,'student',e.id,{name:'Medicamento de referencia',instruction:'Indicación del docente',note:'Borrador'});
   d.review(s,'student',e.id,'submit');assert.equal(e.status,'Pendiente de revisión');
   assert.throws(()=>d.saveEncounter(s,'student',e.id,{observations:'Cambio'}),/bloqueada/);
@@ -19,7 +19,7 @@ test('authorization and validation',()=>{
   const s=d.seed();assert.throws(()=>d.createEncounter(s,'admin',{patientId:s.patients[0].id,reason:'No'}),/permiso/);
   assert.throws(()=>d.createEncounter(s,'student',{patientId:'no-existe',reason:'No'}),/no encontrado/);
   const e=d.createEncounter(s,'student',{patientId:s.patients[0].id,reason:'No'});
-  assert.throws(()=>d.saveEncounter(s,'student',e.id,{weight:-1}),/rango/);
+  d.startEncounter(s,'student',e.id);assert.throws(()=>d.saveEncounter(s,'student',e.id,{weight:-1}),/rango/);
   assert.throws(()=>d.addAppointment(s,'student',{patientId:s.patients[0].id,date:'not-a-date',reason:'No'}),/no válida/);
 });
 test('assistant avoids prescribing and escalates urgent scenarios',()=>{
@@ -48,7 +48,7 @@ test('microchip optional, leading zeros preserved, exact lookup and uniqueness',
 test('SOAP fields persist and protect previous records, without invented measurements',()=>{
   const s=d.seed();const p=s.patients[0];const e=d.createEncounter(s,'student',{patientId:p.id,reason:'Caso ficticio'});
   assert.equal(e.heartRate,null);assert.equal(e.respiratoryRate,null);assert.equal(e.subjective,'');
-  d.saveEncounter(s,'student',e.id,{subjective:'Antecedentes de ejemplo',observations:'Hallazgos registrados',weight:'6.2',heartRate:'80',respiratoryRate:'20',bodyCondition:'Escala registrada por alumno',assessment:'Hipótesis para discutir',planTests:'Exámenes a discutir',planProcedures:'Registro de práctica',planFollowUp:'Control por definir',notes:'Duda para docente'});
+  d.startEncounter(s,'student',e.id);d.saveEncounter(s,'student',e.id,{subjective:'Antecedentes de ejemplo',observations:'Hallazgos registrados',weight:'6.2',heartRate:'80',respiratoryRate:'20',bodyCondition:'Escala registrada por alumno',assessment:'Hipótesis para discutir',planTests:'Exámenes a discutir',planProcedures:'Registro de práctica',planFollowUp:'Control por definir',notes:'Duda para docente'});
   assert.equal(e.heartRate,80);assert.equal(e.respiratoryRate,20);assert.equal(e.planFollowUp,'Control por definir');
   d.saveEncounter(s,'student',e.id,{notes:'Otra duda'});assert.equal(e.weight,6.2);assert.equal(e.subjective,'Antecedentes de ejemplo');
   d.saveEncounter(s,'student',e.id,{heartRate:''});assert.equal(e.heartRate,null);
@@ -57,4 +57,23 @@ test('SOAP fields persist and protect previous records, without invented measure
   const i=s.encounters.findIndex(x=>x.id===e.id);s.encounters[i]=legacy;
   d.saveEncounter(s,'student',legacy.id,{assessment:'Nueva hipótesis académica',notes:'Legacy compatible'});
   assert.equal(legacy.assessment,'Nueva hipótesis académica');assert.equal(legacy.observations,'Hallazgos registrados');
+});
+
+test('integrated intake, explicit attention and separately recorded results',async()=>{
+ const store=new MemoryStore();const initial=await store.transact('intake',s=>s.patients.length);
+ const newPatient={name:'Loki ficticio',species:'Canino',age:'4 años',sex:'Macho',guardianName:'Tutor ficticio'};
+ await assert.rejects(store.transact('intake',s=>d.createEncounter(s,'student',{reason:'',newPatient})),/Motivo/);
+ assert.equal(await store.transact('intake',s=>s.patients.length),initial);
+ const e=await store.transact('intake',s=>d.createEncounter(s,'student',{reason:'Ejercicio académico',newPatient}));
+ assert.equal(e.status,'En espera');
+ assert.equal(await store.transact('intake',s=>d.patient(s,e.patientId).name),'Loki ficticio');
+ await assert.rejects(store.transact('intake',s=>d.saveEncounter(s,'student',e.id,{observations:'Observación'})),/todavía no se inicia/);
+ await assert.rejects(store.transact('intake',s=>d.startEncounter(s,'admin',e.id)),/permiso/);
+ await store.transact('intake',s=>d.startEncounter(s,'student',e.id));
+ await assert.rejects(store.transact('intake',s=>d.addExamResult(s,'student',e.id,{name:'Ejemplo',result:'Ejemplo'})),/primero/);
+ await store.transact('intake',s=>d.saveEncounter(s,'student',e.id,{observations:'Registro académico',planTests:'Examen de ejemplo'}));
+ const result=await store.transact('intake',s=>d.addExamResult(s,'student',e.id,{name:'Examen de ejemplo',result:'Informe ficticio'}));
+ assert.equal(result.result,'Informe ficticio');
+ await store.transact('intake',s=>d.review(s,'student',e.id,'submit'));
+ await assert.rejects(store.transact('intake',s=>d.addExamResult(s,'student',e.id,{name:'Otro',result:'No editable'})),/bloqueada/);
 });

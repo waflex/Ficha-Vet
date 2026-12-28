@@ -78,3 +78,12 @@ input,textarea,select{border-color:#aac0d3}.form-panel fieldset:disabled input,.
 @media(prefers-reduced-motion:reduce){.record-row{transition:none}}
 
 .calendar-top strong::first-letter,.calendar-selected::first-letter{text-transform:uppercase}
+
+.intake-step{display:grid;gap:12px;padding:0 0 20px;border-bottom:1px solid var(--line);margin-bottom:8px}
+.intake-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.intake-options button{text-align:left;border:1px solid var(--line);border-radius:var(--radius);background:var(--white);padding:14px;color:var(--ink)}
+.intake-options button.selected{border-color:var(--accent);background:var(--pale);color:var(--deep)}
+.intake-options button small{display:block;margin-top:4px;font-weight:400}
+.intake-fields{display:grid;gap:13px;padding:15px;background:var(--pale);border-radius:var(--radius);min-width:0}
+.intake-waiting{max-width:850px}
+@media(max-width:620px){.intake-options{grid-template-columns:1fr}.intake-fields{padding:10px}}

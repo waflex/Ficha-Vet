@@ -54,6 +54,8 @@ export function buildApp({store,sessionStore,secret,production=false,serveFronte
   app.patch('/api/patients/:id/microchip',wrap(async(req,res)=>res.json(await transact(req,s=>domain.setPatientMicrochip(s,req.session.role,req.params.id,req.body.microchip)))));
 
   app.post('/api/encounters',wrap(async(req,res)=>res.status(201).json(await transact(req,s=>domain.createEncounter(s,req.session.role,req.body)))));
+  app.post('/api/encounters/:id/start',wrap(async(req,res)=>res.json(await transact(req,s=>domain.startEncounter(s,req.session.role,req.params.id)))));
+  app.post('/api/encounters/:id/exam-results',wrap(async(req,res)=>res.status(201).json(await transact(req,s=>domain.addExamResult(s,req.session.role,req.params.id,req.body)))));
   app.patch('/api/encounters/:id',wrap(async(req,res)=>res.json(await transact(req,s=>domain.saveEncounter(s,req.session.role,req.params.id,req.body)))));
   app.post('/api/encounters/:id/medication',wrap(async(req,res)=>res.status(201).json(await transact(req,s=>domain.addMedication(s,req.session.role,req.params.id,req.body)))));
   app.post('/api/encounters/:id/review',wrap(async(req,res)=>res.json(await transact(req,s=>domain.review(s,req.session.role,req.params.id,req.body.action,req.body.comment)))));

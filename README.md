@@ -7,6 +7,7 @@ La rama `develop` incluye una **demostración académica aislada**, construida e
 ## Funciones
 
 - Registro de mascotas y tutores ficticios; historial y seguimiento. Microchip opcional, normalizado y único dentro de cada espacio de demo; admite entrada manual y lectores RFID compatibles en modo teclado USB/Bluetooth. La búsqueda exacta abre la ficha o propone registrar un paciente nuevo. El lector debe soportar el estándar del microchip; NFC del teléfono no sustituye a un lector ISO 11784/11785.
+- Recepción integrada: seleccionar o registrar mascota y tutor en el nuevo ingreso, dejar motivo de consulta y pasar a sala de espera. Inicio explícito de la atención; registro de resultados recibidos separado del plan de exámenes propuestos.
 - Sala de espera y ficha clínica académica SOAP: anamnesis subjetiva, examen físico con mediciones opcionales, hipótesis para discusión y plan de exámenes, procedimientos y seguimiento. Sin inferencia automática ni rangos diagnósticos.
 - Envío a revisión, estado “Requiere ajustes” con comentarios y validación académica por docente. Las fichas validadas quedan bloqueadas.
 - Registro académico de medicamentos con indicaciones proporcionadas manualmente por el docente. No emite recetas ni recomienda dosis, diagnósticos o tratamientos.
@@ -58,7 +59,7 @@ Genera secretos en `.fichavet.env` local; inicia MongoDB en un volumen y red ind
 
 ## TODO
 
-- Usuarios reales con permisos por sede/curso, consentimiento de tutores y auditoría clínica.
+- Usuarios reales con permisos por sede/curso, consentimiento de tutores y auditoría clínica. Panel administrativo para alta, edición, desactivación, restablecimiento de credenciales y roles; configuración por institución de alertas, temas, colores e identidad, y claves de IA propias cifradas en servidor con límites de consumo. El acceso público de demo nunca debe gestionar claves reales.
 - Catálogo de medicamentos y nutrición mantenidos por docentes a partir de fuentes autorizadas, con revisión; no prescripción automática.
 - Ampliar la IA docente privada a más temas, con fuentes autorizadas y cuotas persistentes para producción institucional.
 - Pruebas de integración MongoDB y Docker en VPS; separación de colecciones para uso institucional real; exportaciones y copias de seguridad.
