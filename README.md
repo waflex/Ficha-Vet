@@ -11,7 +11,7 @@ La rama `develop` incluye una **demostración académica aislada**, construida e
 - Sala de espera y ficha clínica académica SOAP: anamnesis subjetiva, examen físico con mediciones opcionales, hipótesis para discusión y plan de exámenes, procedimientos y seguimiento. Sin inferencia automática ni rangos diagnósticos.
 - Envío a revisión, estado “Requiere ajustes” con comentarios y validación académica por docente. Las fichas validadas quedan bloqueadas.
 - Registro académico de medicamentos con indicaciones proporcionadas manualmente por el docente. No emite recetas ni recomienda dosis, diagnósticos o tratamientos.
-- Agenda de controles; asistente emergente de apoyo a la documentación y revisión clínica.
+- Agenda de controles vinculados a la ficha de origen y agendamiento independiente; selección de fecha y hora y categorías de exámenes simples o detallados; asistente emergente de apoyo a la documentación y revisión clínica.
 - Login de demostración: `alumno/alumno`, `docente/docente`, `admin/admin`. No son credenciales de uso clínico real. Cada visitante tiene su espacio ficticio independiente, que dura 24 h.
 
 ## Asistente educativo

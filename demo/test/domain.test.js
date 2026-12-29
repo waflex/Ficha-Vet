@@ -88,3 +88,17 @@ test('box allocation prevents simultaneous occupancy and frees the box on review
  d.startEncounter(s,'student',second.id,{box:'Box 1'});assert.equal(second.box,'Box 1');
  d.review(s,'teacher',first.id,'return','Ajustar');d.saveEncounter(s,'student',first.id,{notes:'Ajuste'});assert.equal(first.status,'Devuelta');
 });
+
+test('exam categories and linked follow-up appointments preserve roles and patient identity',()=>{
+ const s=d.seed();const e=d.createEncounter(s,'student',{patientId:s.patients[0].id,reason:'Ejercicio'});
+ assert.throws(()=>d.scheduleEncounterControl(s,'student',e.id,{date:'2027-01-05T09:30',reason:'Control'}),/etapa/);
+ d.startEncounter(s,'student',e.id,{box:'Box 1'});
+ assert.throws(()=>d.saveEncounter(s,'student',e.id,{planExamType:'Otro'}),/tipo de examen/);
+ d.saveEncounter(s,'student',e.id,{observations:'Ejemplo',planExamType:'Detallado',planTests:'Examen ficticio'});
+ assert.equal(d.addExamResult(s,'student',e.id,{name:'Examen ficticio',result:'Informe ficticio',type:'Detallado'}).type,'Detallado');
+ const a=d.scheduleEncounterControl(s,'student',e.id,{patientId:s.patients[1].id,date:'2027-01-05T09:30',reason:'Control'});
+ assert.equal(a.patientId,e.patientId);assert.equal(a.encounterId,e.id);
+ assert.throws(()=>d.scheduleEncounterControl(s,'student',e.id,{date:a.date,reason:'Duplicado'}),/ya tiene/);
+ d.review(s,'student',e.id,'submit');assert.throws(()=>d.scheduleEncounterControl(s,'student',e.id,{date:'2027-01-06T10:00',reason:'Otro'}),/etapa/);
+ assert.equal(d.scheduleEncounterControl(s,'teacher',e.id,{date:'2027-01-06T10:00',reason:'Seguimiento docente'}).encounterId,e.id);
+});

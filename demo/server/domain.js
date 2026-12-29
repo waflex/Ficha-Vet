@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 export class DomainError extends Error { constructor(message,status=400){super(message);this.status=status;} }
 export const people={student:{name:'Sofía Morales',role:'Alumno'},teacher:{name:'Gabriel Soto',role:'Docente'},admin:{name:'Alex Rivera',role:'Administrador'}};
 export const boxes=['Box 1','Box 2','Box 3'];
+export const examTypes=['Simple','Detallado'];
 const fail=(message,status)=>{throw new DomainError(message,status)};
 const now=()=>new Date().toISOString();
 function str(value,label,max=500,optional=false){
@@ -56,7 +57,7 @@ export function createEncounter(s,role,input){
   const reason=str(input.reason,'Motivo de consulta',500);
   if(input.patientId&&input.newPatient)fail('Selecciona una mascota existente o registra una nueva, no ambas.');
   const p=input.newPatient&&typeof input.newPatient==='object'&&!Array.isArray(input.newPatient)?addPatient(s,role,input.newPatient):patient(s,input.patientId);
-  const e={id:randomUUID(),code:next(s,'nextEncounter','FC'),patientId:p.id,date:now(),student:'',receptionBy:people[role].name,supervisor:null,box:null,status:'En espera',reason,subjective:'',observations:'',weight:null,temperature:null,heartRate:null,respiratoryRate:null,bodyCondition:'',assessment:'',planTests:'',examResults:[],planProcedures:'',planFollowUp:'',notes:'',medications:[],history:[],review:''};
+  const e={id:randomUUID(),code:next(s,'nextEncounter','FC'),patientId:p.id,date:now(),student:'',receptionBy:people[role].name,supervisor:null,box:null,status:'En espera',reason,subjective:'',observations:'',weight:null,temperature:null,heartRate:null,respiratoryRate:null,bodyCondition:'',assessment:'',planTests:'',planExamType:'',examResults:[],planProcedures:'',planFollowUp:'',notes:'',medications:[],history:[],review:''};
   event(e,role,'Ingreso a sala de espera');s.encounters.unshift(e);return e;
 }
 export function startEncounter(s,role,id,input={}){
@@ -71,7 +72,8 @@ export function addExamResult(s,role,id,input){
   hasRole(role,['student','teacher']);const e=encounter(s,id);
   if(!['En atención','Devuelta'].includes(e.status))fail('La ficha está bloqueada o todavía no se inicia.');
   if(!e.planTests?.trim())fail('Guarda primero los exámenes propuestos en el plan.');
-  const result={id:randomUUID(),name:str(input.name,'Examen realizado',100),result:str(input.result,'Resultado recibido',1000),receivedAt:now(),recordedBy:people[role].name};
+  const type=input.type||e.planExamType||'';if(type&&!examTypes.includes(type))fail('Selecciona un tipo de examen.');
+  const result={id:randomUUID(),type,name:str(input.name,'Examen realizado',100),result:str(input.result,'Resultado recibido',1000),receivedAt:now(),recordedBy:people[role].name};
   e.examResults ||= [];if(e.examResults.length>=30)fail('Límite de resultados de exámenes.');
   e.examResults.push(result);event(e,role,'Resultado de examen registrado',result.name);return result;
 }
@@ -81,6 +83,7 @@ export function saveEncounter(s,role,id,input){
   // The SOAP fields are optional for older records and unperformed examinations.
   // Missing input values preserve existing data; explicit empty values mean not recorded.
   const update={};
+  if(Object.hasOwn(input,'planExamType')){if(input.planExamType!==''&&!examTypes.includes(input.planExamType))fail('Selecciona un tipo de examen.');update.planExamType=input.planExamType;}
   const textFields={subjective:'Anamnesis',observations:'Hallazgos observados',bodyCondition:'Condición corporal',assessment:'Evaluación académica',planTests:'Exámenes para discusión',planProcedures:'Procedimientos registrados',planFollowUp:'Seguimiento académico',notes:'Notas y dudas'};
   for(const [key,label] of Object.entries(textFields))if(Object.hasOwn(input,key))update[key]=str(input[key],label,key==='bodyCondition'?80:1000,true);
   const numericFields={weight:['Peso registrado',0.01,2000],temperature:['Temperatura registrada',0,50],heartRate:['Frecuencia cardíaca registrada',0,1000],respiratoryRate:['Frecuencia respiratoria registrada',0,1000]};
@@ -113,7 +116,15 @@ export function review(s,role,id,action,comment=''){
 }
 export function addAppointment(s,role,input){
   hasRole(role,['student','teacher']);patient(s,input.patientId);if(s.appointments.length>=200)fail('Límite de controles.');
-  const a={id:randomUUID(),patientId:input.patientId,date:date(input.date,'Fecha de control'),reason:str(input.reason,'Motivo de seguimiento',300),status:'Agendado',createdBy:people[role].name,createdAt:now()};s.appointments.unshift(a);return a;
+  const scheduledDate=date(input.date,'Fecha de control');
+  if(s.appointments.some(a=>a.patientId===input.patientId&&a.date===scheduledDate&&a.status==='Agendado'))fail('El paciente ya tiene un control agendado a esa fecha y hora.',409);
+  const a={id:randomUUID(),patientId:input.patientId,date:scheduledDate,reason:str(input.reason,'Motivo de seguimiento',300),status:'Agendado',createdBy:people[role].name,createdAt:now()};s.appointments.unshift(a);return a;
+}
+export function scheduleEncounterControl(s,role,id,input){
+  hasRole(role,['student','teacher']);const e=encounter(s,id);
+  if(!['En atención','Devuelta'].includes(e.status)&&!(role==='teacher'&&['Pendiente de revisión','Validada'].includes(e.status)))fail('No puedes agendar desde esta ficha en su etapa actual.',403);
+  const a=addAppointment(s,role,{patientId:e.patientId,date:input.date,reason:input.reason});
+  a.encounterId=e.id;return a;
 }
 export function updateAppointment(s,role,id,status){
   hasRole(role,['student','teacher']);const a=appointment(s,id);if(a.status!=='Agendado'||!['Completado','Cancelado'].includes(status))fail('Cambio de control no válido.');a.status=status;return a;

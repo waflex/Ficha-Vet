@@ -104,3 +104,13 @@ input,textarea,select{border-color:#aac0d3}.form-panel fieldset:disabled input,.
 @media(max-width:550px){.assignment-team{grid-template-columns:1fr}}
 
 .table-scroll{position:relative}
+
+.followup-card{border:1px solid var(--line);border-radius:var(--radius);background:var(--white)}
+.followup-card summary{cursor:pointer;font-weight:700;color:var(--accent);padding:13px;list-style:none}
+.followup-card summary::-webkit-details-marker{display:none}
+.followup-card[open] summary{border-bottom:1px solid var(--line)}
+.followup-card form{padding:14px;display:grid;gap:13px}
+.followup-card .calendar-layout{grid-template-columns:minmax(0,1fr)}
+.followup-card .calendar-summary{border-top:1px solid var(--line);border-left:0;padding:14px}
+.followup-card .calendar-time{max-width:250px}
+.control-origin{display:block;margin-top:4px;font-size:.76rem}
