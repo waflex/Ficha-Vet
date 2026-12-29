@@ -19,7 +19,7 @@ test('private API, demo logins, CSRF, student/teacher roles and isolation',async
  const st=(await a('/state')).body;
  const e=(await a('/encounters','POST',{patientId:st.patients[0].id,reason:'HTTP test'})).body;
  assert.equal((await a('/encounters/'+e.id,'PATCH',{observations:'Test'})).status,400);
- assert.equal((await a('/encounters/'+e.id+'/start','POST',{})).status,200);
+ assert.equal((await a('/encounters/'+e.id+'/start','POST',{box:'Box 1'})).status,200);
  assert.equal((await a('/encounters/'+e.id,'PATCH',{observations:'Test'})).status,200);
  assert.equal((await a('/encounters/'+e.id+'/review','POST',{action:'submit'})).status,200);
  assert.equal((await a('/encounters/'+e.id+'/review','POST',{action:'approve'})).status,403);

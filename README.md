@@ -7,7 +7,7 @@ La rama `develop` incluye una **demostración académica aislada**, construida e
 ## Funciones
 
 - Registro de mascotas y tutores ficticios; historial y seguimiento. Microchip opcional, normalizado y único dentro de cada espacio de demo; admite entrada manual y lectores RFID compatibles en modo teclado USB/Bluetooth. La búsqueda exacta abre la ficha o propone registrar un paciente nuevo. El lector debe soportar el estándar del microchip; NFC del teléfono no sustituye a un lector ISO 11784/11785.
-- Recepción integrada: seleccionar o registrar mascota y tutor en el nuevo ingreso, dejar motivo de consulta y pasar a sala de espera. Inicio explícito de la atención; registro de resultados recibidos separado del plan de exámenes propuestos.
+- Recepción integrada: seleccionar o registrar mascota y tutor en el nuevo ingreso, dejar motivo de consulta y pasar a sala de espera. Inicio explícito de la atención con asignación de box disponible y equipo docente/alumno de ejemplo; registro de resultados recibidos separado del plan de exámenes propuestos.
 - Sala de espera y ficha clínica académica SOAP: anamnesis subjetiva, examen físico con mediciones opcionales, hipótesis para discusión y plan de exámenes, procedimientos y seguimiento. Sin inferencia automática ni rangos diagnósticos.
 - Envío a revisión, estado “Requiere ajustes” con comentarios y validación académica por docente. Las fichas validadas quedan bloqueadas.
 - Registro académico de medicamentos con indicaciones proporcionadas manualmente por el docente. No emite recetas ni recomienda dosis, diagnósticos o tratamientos.

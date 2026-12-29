@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 export class DomainError extends Error { constructor(message,status=400){super(message);this.status=status;} }
 export const people={student:{name:'Sofía Morales',role:'Alumno'},teacher:{name:'Gabriel Soto',role:'Docente'},admin:{name:'Alex Rivera',role:'Administrador'}};
+export const boxes=['Box 1','Box 2','Box 3'];
 const fail=(message,status)=>{throw new DomainError(message,status)};
 const now=()=>new Date().toISOString();
 function str(value,label,max=500,optional=false){
@@ -55,13 +56,16 @@ export function createEncounter(s,role,input){
   const reason=str(input.reason,'Motivo de consulta',500);
   if(input.patientId&&input.newPatient)fail('Selecciona una mascota existente o registra una nueva, no ambas.');
   const p=input.newPatient&&typeof input.newPatient==='object'&&!Array.isArray(input.newPatient)?addPatient(s,role,input.newPatient):patient(s,input.patientId);
-  const e={id:randomUUID(),code:next(s,'nextEncounter','FC'),patientId:p.id,date:now(),student:people[role].name,status:'En espera',reason,subjective:'',observations:'',weight:null,temperature:null,heartRate:null,respiratoryRate:null,bodyCondition:'',assessment:'',planTests:'',examResults:[],planProcedures:'',planFollowUp:'',notes:'',medications:[],history:[],review:''};
+  const e={id:randomUUID(),code:next(s,'nextEncounter','FC'),patientId:p.id,date:now(),student:'',receptionBy:people[role].name,supervisor:null,box:null,status:'En espera',reason,subjective:'',observations:'',weight:null,temperature:null,heartRate:null,respiratoryRate:null,bodyCondition:'',assessment:'',planTests:'',examResults:[],planProcedures:'',planFollowUp:'',notes:'',medications:[],history:[],review:''};
   event(e,role,'Ingreso a sala de espera');s.encounters.unshift(e);return e;
 }
-export function startEncounter(s,role,id){
+export function startEncounter(s,role,id,input={}){
   hasRole(role,['student','teacher']);const e=encounter(s,id);
-  if(e.status!=='En espera')fail('La ficha no está en sala de espera.');
-  e.status='En atención';event(e,role,'Atención iniciada');return e;
+  if(e.status!=='En espera'&&!(e.status==='En atención'&&!e.box))fail('La ficha ya tiene atención asignada o no está en espera.');
+  if(!boxes.includes(input.box))fail('Selecciona un box de atención.');
+  if(s.encounters.some(other=>other.id!==e.id&&other.status==='En atención'&&other.box===input.box))fail('Este box ya está ocupado. Selecciona otro.',409);
+  e.box=input.box;e.student=people.student.name;e.supervisor=people.teacher.name;e.attentionStartedAt ||= now();
+  e.status='En atención';event(e,role,'Atención iniciada en '+e.box,'Alumno: '+e.student+' · Docente: '+e.supervisor);return e;
 }
 export function addExamResult(s,role,id,input){
   hasRole(role,['student','teacher']);const e=encounter(s,id);
@@ -76,7 +80,7 @@ export function saveEncounter(s,role,id,input){
   if(!['En atención','Devuelta'].includes(e.status))fail('La ficha está bloqueada o todavía no se inicia la atención.');
   // The SOAP fields are optional for older records and unperformed examinations.
   // Missing input values preserve existing data; explicit empty values mean not recorded.
-  const update={status:'En atención'};
+  const update={};
   const textFields={subjective:'Anamnesis',observations:'Hallazgos observados',bodyCondition:'Condición corporal',assessment:'Evaluación académica',planTests:'Exámenes para discusión',planProcedures:'Procedimientos registrados',planFollowUp:'Seguimiento académico',notes:'Notas y dudas'};
   for(const [key,label] of Object.entries(textFields))if(Object.hasOwn(input,key))update[key]=str(input[key],label,key==='bodyCondition'?80:1000,true);
   const numericFields={weight:['Peso registrado',0.01,2000],temperature:['Temperatura registrada',0,50],heartRate:['Frecuencia cardíaca registrada',0,1000],respiratoryRate:['Frecuencia respiratoria registrada',0,1000]};
@@ -124,10 +128,10 @@ export function seed(){
   ];
   const [luna,milo,bruno,nina]=data.map(p=>addPatient(s,'student',p));
   const e1=createEncounter(s,'student',{patientId:luna.id,reason:'Control académico de rutina'});
-  startEncounter(s,'student',e1.id);saveEncounter(s,'student',e1.id,{observations:'Alumno registró observaciones durante la práctica simulada.',weight:18.6,temperature:38.4,notes:'Pendiente de revisión por el docente.'});review(s,'student',e1.id,'submit');
+  startEncounter(s,'student',e1.id,{box:'Box 1'});saveEncounter(s,'student',e1.id,{observations:'Alumno registró observaciones durante la práctica simulada.',weight:18.6,temperature:38.4,notes:'Pendiente de revisión por el docente.'});review(s,'student',e1.id,'submit');
   createEncounter(s,'student',{patientId:milo.id,reason:'Registro de ingreso y anamnesis'});
   const e3=createEncounter(s,'student',{patientId:bruno.id,reason:'Seguimiento académico'});
-  startEncounter(s,'student',e3.id);saveEncounter(s,'student',e3.id,{observations:'Se registraron datos de ejemplo en la ficha.',weight:25.2,temperature:38.6,notes:'Caso revisado como ejercicio de documentación.'});review(s,'student',e3.id,'submit');review(s,'teacher',e3.id,'approve','Registro académico completo; continuar según instrucciones del docente.');
+  startEncounter(s,'student',e3.id,{box:'Box 2'});saveEncounter(s,'student',e3.id,{observations:'Se registraron datos de ejemplo en la ficha.',weight:25.2,temperature:38.6,notes:'Caso revisado como ejercicio de documentación.'});review(s,'student',e3.id,'submit');review(s,'teacher',e3.id,'approve','Registro académico completo; continuar según instrucciones del docente.');
   createEncounter(s,'student',{patientId:nina.id,reason:'Entrevista inicial simulada'});
   const tomorrow=new Date(Date.now()+86400000).toISOString().slice(0,10)+'T10:30';
   addAppointment(s,'student',{patientId:luna.id,date:tomorrow,reason:'Revisión de seguimiento académico'});
